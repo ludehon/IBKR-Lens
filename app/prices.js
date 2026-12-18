@@ -6,8 +6,8 @@ const market = (() => {
   const tomorrow = () => (Math.floor(Date.now() / 1000 / day) + 1) * day;
 
   function url(asset, site = 'query1', begin = historyStart(), end = tomorrow()) {
-    if (!listed(asset)) return '';
-    return 'https://' + site + '.finance.yahoo.com/v8/finance/chart/' + asset.symbol +
+    if (!listed(asset) && !['^NDX', '^GSPC'].includes(asset.symbol)) return '';
+    return 'https://' + site + '.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(asset.symbol) +
       '?interval=1d&period1=' + begin + '&period2=' + end;
   }
 
@@ -60,6 +60,29 @@ const market = (() => {
       }
     }
     return null;
+  }
+
+  // Keep benchmark history separate from imported instruments and trade backups.
+  const benchmarks = new Map();
+  async function benchmark(symbol, retry = false) {
+    const key = 'tradelens.index.v1.' + symbol + '.' + firstYear();
+    if (!retry && benchmarks.has(key)) return benchmarks.get(key);
+    const request = (async () => {
+      let cached;
+      try { cached = JSON.parse(localStorage.getItem(key)); } catch {}
+      const prices = cached?.prices && Object.entries(cached.prices).every(([d,p]) =>
+        broker.validDate(d) && Number.isFinite(p) && p > 0) ? cached.prices : {};
+      if (!retry && Object.keys(prices).length && Date.now() - cached.checked < 6 * 3600000) {
+        return {prices};
+      }
+      const result = await fetchQuotes({symbol, currency: 'USD'}, true);
+      if (!result || !Object.keys(result.prices).length) return {prices, stale: true};
+      const next = {...prices, ...result.prices};
+      try { localStorage.setItem(key, JSON.stringify({prices: next, checked: Date.now()})); } catch {}
+      return {prices: next};
+    })();
+    benchmarks.set(key, request);
+    return request;
   }
 
   async function save(results, {fillGaps = false, checked} = {}) {
@@ -127,5 +150,5 @@ const market = (() => {
     const {updated} = await save(results);
     return {updated, issues};
   }
-  return {url, refresh, loadFiles, loadSavedPrices};
+  return {url, refresh, loadFiles, loadSavedPrices, benchmark};
 })();

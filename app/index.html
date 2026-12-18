@@ -8,7 +8,7 @@
 <body class="starting">
 <header><div class="top">
 <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#435beb"/><path d="M8 24v-6m7 9V12m7 10V9m6 8v-6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></svg>TradeLens</div>
-<nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Trade summary</button></nav>
+<nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Trade summary</button><button id="buyHold"><i data-i="hold"></i>Buy&amp;Hold sim</button></nav>
 <div class="end"><button id="dates" class="box"></button><button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF<span id="pdfCount" hidden></span></button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
 </div></header>
 <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
@@ -52,6 +52,29 @@
 <button class="mobile box" id="done">Show charts</button>
 </aside>
 <section id="content">
+<section id="simulation" hidden aria-label="Buy and hold simulation">
+<div class="card">
+<div class="row tablehead">
+<div><h2>Trading vs. buy &amp; hold</h2>
+<p class="caption">What if you invested the same cash in an index each time you added money?</p></div>
+<label class="caption">Index <select id="holdIndex">
+<option value="^NDX">Nasdaq-100</option><option value="^GSPC">S&amp;P 500</option><option value="URTH">MSCI World (URTH ETF)</option>
+</select></label>
+</div>
+<details class="caption"><summary>How the simulation works</summary>
+<p>TradeLens estimates contributions from all imported orders, starting with zero cash per account and currency. Trading spends sale proceeds first. Each cash shortfall, including trading fees, funds both strategies. The simulation buys fractional index units at the first available close on or after each contribution and never sells.</p>
+<p>Returns are total PnL divided by contributions. Non-USD contributions and daily trading balances use Frankfurter rates for each date. Trading uses saved closes, falling back to execution prices on trade days and carrying prices forward between updates. The index uses Yahoo Finance closing prices with no purchase fees. Dividends, interest and taxes are excluded.</p>
+</details>
+<div id="holdNote" class="caption" role="status"></div>
+<div id="holdTotals"></div>
+</div>
+<div class="card breakdown" id="holdBreakdown">
+<div class="tablehead row"><h2>Index purchases <small id="holdCount"></small></h2></div>
+<div class="scroll"><table aria-label="Simulated index purchases">
+<thead><tr><th>Purchase date</th><th>Cash invested</th><th>Index close</th><th>Units bought</th><th>Ending value</th><th>PnL</th></tr></thead>
+<tbody id="holdRows"></tbody></table></div>
+</div>
+</section>
 <section id="results" hidden aria-label="Trade summary">
 <div class="card">
 <div id="pnlTotals"></div>
@@ -128,5 +151,6 @@
 <script src="library.js"></script>
 <script src="prices.js"></script>
 <script src="fx.js"></script>
+<script src="hold.js"></script>
 <script src="ui.js"></script>
 </body></html>

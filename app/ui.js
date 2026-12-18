@@ -37,7 +37,7 @@ document.addEventListener('load',event=>{
 },true);
 const names={MSFT:'Microsoft',AMZN:'Amazon',GOOG:'Alphabet Class C',NVDA:'NVIDIA',MU:'Micron Technology',PL:'Planet Labs',RKLB:'Rocket Lab',XNAS:'Xtrackers Nasdaq 100',SPYL:'SPDR S&P 500',XEON:'Xtrackers EUR Overnight Rate Swap',IB1T:'iShares Bitcoin ETP'};
 const symbols=[],colors=['#405eef','#ed8a21','#932de6','#078e81','#dd4084','#619126','#986945','#00a6d0','#5242ae','#af591e','#657388'];
-const paths={sort:'M7 9l5-5 5 5M7 15l5 5 5-5',bars:'M3 3v18h18M7 16v-5m5 5V5m5 11V8',previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
+const paths={hold:'M3 3v18h18M6 17V9h5v4h5V5h5',sort:'M7 9l5-5 5 5M7 15l5 5 5-5',bars:'M3 3v18h18M7 16v-5m5 5V5m5 11V8',previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M5 8a8 8 0 0 1 14.5.5m.8-4.3-.8 4.3-4-1.5M19 16a8 8 0 0 1-14.5-.5m-.8 4.3.8-4.3 4 1.5',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
 const icon=(i,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${i==='check'?3:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
 const xtrackersLogo='https://etf.deutsche-am.com/globalassets/_-shared/logos/logo_xtrackers-by-deutsche-am_amber-black.svg';
@@ -502,9 +502,10 @@ function section(id){
   else tab.removeAttribute('aria-current');
  }
  document.body.classList.toggle('log',id==='log');
- document.body.classList.toggle('summarizing',id==='tradesSummary');
+ document.body.classList.toggle('summarizing',id==='tradesSummary'||id==='buyHold');
+ $('simulation').hidden=id!=='buyHold';
  $('results').hidden=id!=='tradesSummary';
- if(id==='tradesSummary')loadExchangeRates();
+ if(id==='tradesSummary'||id==='buyHold')loadExchangeRates();
  page=0;$('assetType').value='';$('ticker').value='';$('side').value='';render();window.scrollTo(0,0);
 }
 for(const tab of tabs)tab.onclick=()=>section(tab.id);
@@ -518,6 +519,7 @@ $('fitSignals').onclick=()=>{
 $('markers').onclick=()=>{marks=!marks;render()};
 $('logScale').onclick=()=>{logScale=!logScale;render()};
 function render(){
+ if(activeTab==='buyHold'){renderHold();return}
  if(activeTab==='tradesSummary'){renderResults();return}
  const layout=candles?'Separate':lineLayout;
  mode=selected.length<2?singleScale:layout==='Overlay'?'% Change':'Separate';
@@ -1135,6 +1137,122 @@ function draw(el,syms,id){
   p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();p.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}
  });
 }
+let holdRequest=0,holdPoints;
+$('holdIndex').onchange=()=>renderHold();
+async function renderHold(retry=false){
+ const request=++holdRequest;
+ const index=$('holdIndex'),name=escapeText(index.selectedOptions[0].textContent);
+ holdPoints=null;
+ $('holdBreakdown').hidden=true;
+ $('holdNote').textContent='';
+ $('holdTotals').innerHTML='<div class="nothing">Loading '+name+' prices…</div>';
+ if(!T.length)return;
+ const {prices,stale}=await market.benchmark(index.value,retry);
+ if(request!==holdRequest||activeTab!=='buyHold')return;
+ const {points,capital,purchases,end,later,excluded,error,lastMark,limited}=simulateHold(T,D,prices,today,tradeFx.usdRate);
+ const notes=[];
+ if(stale&&end)notes.push('Refresh failed. Using cached index prices.');
+ if(end)notes.push('Through '+when(end,true));
+ if(later)notes.push(later+(later===1?' later order omitted':' later orders omitted'));
+ if(limited)notes.push('Limited by saved trading prices. Refresh prices to update.');
+ if(lastMark<end)notes.push('Some holdings use closes from '+when(lastMark,true)+'.');
+ const reasons=new Map();
+ for(const [s,reason] of excluded||[]){
+  if(!reasons.has(reason))reasons.set(reason,[]);
+  reasons.get(reason).push(s);
+ }
+ if(reasons.size)notes.push('Excluded from both strategies · '+Array.from(reasons,([reason,list])=>reason+' ('+list.join(', ')+')').join(' · '));
+ $('holdNote').textContent=notes.join(' · ');
+ if(error){
+  $('holdTotals').innerHTML='<div class="nothing"></div>';
+  $('holdTotals').firstChild.textContent=tradeFx.loading&&error.startsWith('Missing USD rate')?'Loading exchange rates…':error;
+  return;
+ }
+ const {holding,trading}=points.at(-1);
+ const amount=v=>currencyMoney('USD',v);
+ const metric=(label,value,series)=>`<div>
+  <span class="legend"><i class="holdKey ${series}"></i>${label} PnL</span>
+  ${signedPnL('USD',value)}
+  <span>${percent(100*value/capital)} · ${amount(capital+value)} ending value</span>
+ </div>`;
+ $('holdTotals').innerHTML=`<div class="holdGroup">
+  <div class="pnlGroup">
+   <div><span>Index − trading (USD)</span>${signedPnL('USD',holding-trading)}
+    <span>${amount(capital)} contributed</span></div>
+   ${metric(name,holding,'holding')}
+   ${metric('Trading',trading,'trading')}
+  </div>
+  <div class="holdPlot"></div>
+ </div>`;
+ holdPoints=points;
+ drawHold(points);
+ $('holdBreakdown').hidden=false;
+ $('holdCount').textContent=purchases.length;
+ $('holdRows').innerHTML=purchases.map(({date,amount:cash,price,units})=>{
+  const value=units*prices[end];
+  return `<tr>
+   <td>${when(date,true)}</td><td>${amount(cash)}</td>
+   <td>${price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})}</td>
+   <td>${units.toLocaleString('en-US',{maximumFractionDigits:6})}</td>
+   <td>${amount(value)}</td><td>${signedPnL('USD',value-cash)}</td>
+  </tr>`;
+ }).join('');
+}
+function drawHold(points){
+ const el=$('holdTotals').querySelector('.holdPlot'),currency='USD';
+ const amount=new Intl.NumberFormat('en-US',{style:'currency',currency});
+ const width=el.clientWidth, height=222;
+ if(points.length===1){
+  el.innerHTML='<div class="caption">Valued at the '+when(points[0].date,true)+' close</div>';
+  return;
+ }
+ const first=day(points[0].date),last=day(points.at(-1).date);
+ const x=d=>8+(width-16)*(day(d)-first)/(last-first);
+ let low=0,high=0;
+ for(const {holding,trading} of points){
+  low=Math.min(low,holding,trading);
+  high=Math.max(high,holding,trading);
+ }
+ const pad=Math.max(.01,(high-low)*.08);
+ low-=pad;high+=pad;
+ const y=v=>16+(height-24)*(high-v)/(high-low);
+ const tickLabel=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+ const grid=priceTicks(low,high,5,false).map(v=>`
+  <path d="M0 ${y(v)}h${width}" stroke="${v?'var(--line)':'var(--gray)'}" stroke-dasharray="${v?'3 4':'none'}"/>
+  <text x="0" y="${y(v)-4}">${tickLabel.format(v)}</text>`).join('');
+ const line=key=>points.map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p[key]).toFixed(2)).join('');
+ const intervals=Math.min(last-first,Math.max(1,Math.floor(width/145)));
+ const labels=Array.from({length:intervals+1},(_,i)=>{
+  const d=iso(first+Math.round((last-first)*i/intervals));
+  return `<text x="${x(d)}" y="${height+17}" text-anchor="${i===0?'start':i===intervals?'end':'middle'}">${when(d,true)}</text>`;
+ }).join('');
+ el.innerHTML=`<svg width="100%" height="${height+24}" role="img" aria-label="Cumulative PnL in ${currency} from ${when(points[0].date,true)} to ${when(points.at(-1).date,true)}">
+  ${grid}${labels}
+  <g fill="none" stroke-width="2.4" stroke-linejoin="round">
+   <path d="${line('holding')}" stroke="var(--holding)"/>
+   <path d="${line('trading')}" stroke="var(--trading)" stroke-dasharray="6 4"/>
+  </g><g class="cursor"></g>
+ </svg><div class="tip"></div>`;
+ const tip=el.querySelector('.tip'),cursor=el.querySelector('.cursor');
+ el.onpointermove=e=>{
+  const at=e.clientX-el.getBoundingClientRect().left;
+  let lo=0,hi=points.length-1;
+  while(lo<hi){
+   const mid=Math.floor((lo+hi)/2);
+   if(x(points[mid].date)<at)lo=mid+1;else hi=mid;
+  }
+  if(lo && at-x(points[lo-1].date)<x(points[lo].date)-at)lo--;
+  const {date,holding,trading}=points[lo],px=x(date);
+  cursor.innerHTML=`<path d="M${px} 0v${height}" stroke="var(--gray)" stroke-dasharray="3 3"/>
+   <circle cx="${px}" cy="${y(holding)}" r="4" fill="var(--holding)"/>
+   <circle cx="${px}" cy="${y(trading)}" r="4" fill="var(--trading)"/>`;
+  tip.innerHTML=`<strong>${when(date,true)}</strong><div>Index PnL · ${amount.format(holding)}</div><div>Trading PnL · ${amount.format(trading)}</div>`;
+  tip.style.display='block';
+  tip.style.left=Math.max(0,px+tip.offsetWidth+12>width?px-tip.offsetWidth-12:px+12)+'px';
+ };
+ el.onpointerleave=()=>{cursor.innerHTML='';tip.style.display='none'};
+}
+
 function summaryCurrencies(){
  return [...new Set(Array.from(positionPnLs.keys(),s=>D[s].currency))];
 }
@@ -1249,6 +1367,7 @@ function renderResults(){
 }
 const size=10;
 function table(){
+ if(activeTab==='buyHold')return;
  if(activeTab==='tradesSummary'){renderResults();return}
  const log=activeTab==='log';
  filtered=(log?T.filter(t=>inside(t.date)&&(!$('assetType').value||group(t.s)===$('assetType').value)&&(!$('ticker').value||t.s===$('ticker').value)):current()).filter(t=>!$('side').value||t.side===$('side').value);
@@ -1285,7 +1404,7 @@ $('export').onclick=()=>{
  const link=document.createElement('a');link.download='Trades_'+a+'_'+b+'.csv';link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 let resizing;
-window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(activeTab==='charts'&&selected.length){syncNavigator();buildPlots()}},80)});
+window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(activeTab==='buyHold'&&holdPoints)drawHold(holdPoints);if(activeTab==='charts'&&selected.length){syncNavigator();buildPlots()}},80)});
 const viewKey='tradelens.view.v1';
 let lastSavedView;
 function saveView(){
@@ -1416,9 +1535,18 @@ $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value=''
 function loadExchangeRates(retry=false){
  const currencies=summaryCurrencies();
  const latest=activeTab==='tradesSummary'&&currencies.length>1?currencies.map(currency=>({currency,date:today})):[];
+ if(activeTab==='buyHold'){
+  // Daily portfolio values also need rates for years without orders.
+  for(const currency of currencies){
+   if(currency==='USD')continue;
+   for(let year=Number(start.slice(0,4));year<=Number(today.slice(0,4));year++){
+    latest.push({currency,date:year+'-01-01'});
+   }
+  }
+ }
  const request=tradeFx.load(latest.length?T.concat(latest):T,retry);
  if(!request)return;
- request.then(()=>{activity=tradeActivity();items();table()});
+ request.then(()=>{activity=tradeActivity();items();if(activeTab==='buyHold')renderHold();else table()});
 }
 function updateLibrary(){
  const latest=b===end;
@@ -1531,7 +1659,7 @@ async function refreshPrices(prefix='',warn=false,options){
  finally{working(false)}
 }
 $('importPrices').onclick=openPriceFiles;
-$('refresh').onclick=()=>{loadExchangeRates(true);items();table();refreshPrices()};
+$('refresh').onclick=()=>{loadExchangeRates(true);items();if(activeTab==='buyHold')renderHold(true);else table();refreshPrices()};
 function prepareImport(){
  if(full)expand();
  document.body.classList.remove('picking');
