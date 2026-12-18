@@ -99,6 +99,7 @@ input::placeholder{color:#8691a6}
 #historyVolume{margin:5px 0 0}
 #historyVolume strong{color:var(--ink)}
 #historyPnl:empty{display:none}
+#historyPnl>span{white-space:nowrap}
 #historyPnl .pnlGain{color:#00805a}
 #historyPnl .pnlLoss{color:#c92f48}
 .dark #historyPnl .pnlGain{color:var(--green)}

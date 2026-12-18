@@ -80,7 +80,7 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
   return {label:'Total PnL',value,title:'Realized PnL after fees across all imported trades'};
  }
  const asset=D[s],multiplier=isOption(s)?asset.multiplier:1;
- const label='Latent PnL';
+ const label='Latent';
  if(asset.expiry&&asset.expiry<today)return {label,value:null,title:'No closing trade imported for this expired contract'};
  if(!multiplier)return {label,value:null,title:'Contract multiplier unavailable'};
  let date='';
@@ -91,13 +91,18 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
  for(const {quantity,basis} of accounts.values())value+=Number(quantity)*(mark-basis);
  return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
 }
+function pnlMoney(instrument,value){
+ const currency=D[instrument].currency;
+ const amount=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+ return amount+(currency==='USD'?'$':currency==='EUR'?'€':' '+currency);
+}
 function pnlAmount(instrument,{label,value,title}){
  const rounded=Number(value?.toFixed(2));
  const available=Number.isFinite(rounded);
  const sign=available?Math.sign(rounded):0;
- const amount=available?(sign>0?'+':sign<0?'−':'')+money(instrument,Math.abs(rounded)):'Unavailable';
+ const amount=available?(sign>0?'+':sign<0?'−':'')+pnlMoney(instrument,Math.abs(rounded)):'Unavailable';
  const color=sign>0?'pnlGain':sign<0?'pnlLoss':'';
- return `<span title="${title}">${label} <strong class="${color}">${amount}</strong></span>`;
+ return `<span title="${escapeText(pretty(instrument))} · ${title}">${label} <strong class="${color}">${amount}</strong></span>`;
 }
 function pnlMarkup(orders,primary){
  const s=orders[0]?.s;
@@ -107,19 +112,18 @@ function pnlMarkup(orders,primary){
  if(mixed&&!orders.some(t=>t.s===instrument))return '';
  const pnl=positionPnLs.get(instrument);
  if(!pnl)return '';
- const label=(mixed?escapeText(pretty(instrument))+' ':'')+pnl.label;
- let amounts=pnlAmount(instrument,{...pnl,label});
+ const amounts=[];
  if(pnl.realized!==null){
-  amounts+=pnlAmount(instrument,{
-   label:'Realized PnL',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
-  });
-  amounts+=pnlAmount(instrument,{
+  amounts.push(pnlAmount(instrument,{
    label:'Total PnL',value:pnl.value===null?null:pnl.realized+pnl.value,
    title:pnl.value===null?pnl.title:'Realized and latent PnL combined, after fees'
-  });
+  }),pnlAmount(instrument,{
+   label:'Realized',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
+  }));
  }
- return amounts+
-  `<span title="Fees from all imported orders for this instrument">Total fees <strong>${money(instrument,pnl.fees)}</strong></span>`;
+ amounts.push(pnlAmount(instrument,pnl),
+  `<span title="Fees from all imported orders for ${escapeText(pretty(instrument))}">Total fees <strong>${pnlMoney(instrument,pnl.fees)}</strong></span>`);
+ return amounts.join(', ');
 }
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
