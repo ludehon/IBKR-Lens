@@ -424,6 +424,7 @@ body:not(.log) #assetType{display:none}
 .compareAsset::before{content:"";position:absolute;inset:-5px}
 
 :is(#results,#simulation) .card{overflow:hidden}
+.tradeSummaryTotals{max-width:42rem}
 .pnlGroup,#tradeStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:23px}
 .pnlGroup+.pnlGroup,#tradeStats{border-top:1px solid var(--line)}
 :is(.pnlGroup,#tradeStats)>div{padding-inline:24px;display:grid;align-content:space-between;gap:7px;overflow-wrap:anywhere}
