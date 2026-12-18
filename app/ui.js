@@ -63,6 +63,17 @@ function grossUsd(t){
  const text=value===null?'Unavailable':currencyMoney('USD',value);
  return t.currency==='USD'?text:`<span title="Reported gross value ${money(t.s,t.value)}">${text}</span>`;
 }
+function totalTradeVolume(orders){
+ let total='0', missing=0;
+ for(const t of orders){
+  const value=tradeFx.usdValue(t);
+  if(value===null)missing++;
+  else total=broker.addAmounts(total,value);
+ }
+ return missing
+  ?(tradeFx.loading?'Loading exchange rates…':`Exchange rates unavailable for ${missing} ${missing===1?'order':'orders'}`)
+  :currencyMoney('USD',total);
+}
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
 const day=d=>Date.parse(d)/86400000;
@@ -905,7 +916,8 @@ function draw(el,syms,id){
  }
  function hide(){tip.style.display='none';cross.innerHTML='';highlight(-1)}
  function show(d,focus,volumeOnly=false){
-  const px=x(d),tr=volumeOnly?[]:focus?focus.ts:orders.filter(t=>t.date===d);
+  const px=x(d),dayTrades=focus?focus.ts:trades.filter(t=>t.date===d);
+  const tr=volumeOnly||!marks?[]:dayTrades;
   const index=focus?groups.indexOf(focus):-1;
   highlight(index);
   let html='<strong>'+when(d,true)+'</strong>',guide=line(px,top,px,base,'#8595b0',1,'4 3');
@@ -956,6 +968,7 @@ function draw(el,syms,id){
     (side==='BUY'?'Bought ':'Sold ')+quantity({s,q:formatQuantity(totals[side])}));
    html+='<div class="tipVolume">'+escapeText(isOption(s)?s:pretty(s))+' · '+summary.join(' · ')+'</div>';
   }
+  if(dayTrades.length)html+=`<div class="tipTradeTotal"><span>Total volume traded</span><b>${totalTradeVolume(dayTrades)}</b></div>`;
   cross.innerHTML=guide;tip.classList.toggle('signalTip',!!focus);tip.innerHTML=html;tip.style.display='block';
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   const clamp=(n,max)=>Math.max(0,Math.min(n,max));
@@ -1021,15 +1034,7 @@ function table(){
  const visible=filtered.slice(off,off+size);
  const history=$('history');
  $('historyTitle').innerHTML=(log?'Trade log':'Trade history')+' <small>'+n+'</small>';
- let total='0', missing=0;
- for(const t of filtered){
-  const value=tradeFx.usdValue(t);
-  if(value===null)missing++;
-  else total=broker.addAmounts(total,value);
- }
- $('historyVolumeTotal').textContent=missing
-  ?(tradeFx.loading?'Loading exchange rates…':`Exchange rates unavailable for ${missing} ${missing===1?'order':'orders'}`)
-  :currencyMoney('USD',total);
+ $('historyVolumeTotal').textContent=totalTradeVolume(filtered);
  $('historyVolume').hidden=!n;
  $('sort').innerHTML='Date (ET) '+icon(asc?'arrow':'reverse',13);
  history.classList.toggle('withOptions',filtered.some(t=>isOption(t.s)));

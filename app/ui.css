@@ -253,6 +253,7 @@ body:not(.log) #assetType{display:none}
 .tip .quoteBlock+.quoteBlock{margin-top:5px}
 .tip .tipVolume{font-size:11px;color:#c3cee4;margin-top:3px}
 .tip .tradeTip{margin-top:2px}
+.tip .tipTradeTotal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;border-top:1px dashed #ffffff59;margin-top:8px;padding-top:6px}
 .tip .quoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
 .tip .quoteGrid .quoteBlock{margin-top:0}
 .tip .dense .quoteLine{font-size:11px;line-height:16px;gap:3px}
