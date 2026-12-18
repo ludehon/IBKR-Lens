@@ -179,7 +179,6 @@ main{display:block;padding-block:14px}.top{height:auto;flex-wrap:wrap;gap:0;just
 #import:hover{color:white;background:#2c46c9}
 .categories{margin-inline:2px}
 .categories button{font-size:12px;flex:auto;padding-inline:5px}
-.logo.opt{border-color:#e2d9fb;color:#7645c4;background:#f3ecff;font-weight:700}
 .logo.generic{font-size:12px;font-weight:650;color:#3850bd;background:#ebefff}
 #context{line-height:1.55;color:#5a6782;font-size:12px;margin:6px 0}
 .optionView .name .company{display:none}
@@ -344,7 +343,7 @@ body:not(.log) #assetType{display:none}
 .dark :is(.down,.SELL){background:#482634;color:var(--red)}
 .dark :is(td,th,.foot){border-color:var(--line)}
 .dark :is(.tStock,.logo.generic){color:#c4d9ff;background:#29416a}
-.dark :is(.tOption,.logo.opt){color:#e0c8ff;background:#443268;border-color:#674c97}
+.dark .tOption{color:#e0c8ff;background:#443268;border-color:#674c97}
 .dark :is(.tETF,.tETP){color:#a1edf1;background:#1f5059}
 .dark #optKey{color:#c6a4ff}
 .dark #optKey i{background:#b18bf9}

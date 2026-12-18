@@ -42,16 +42,16 @@ const icon=(i,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
 const xtrackersLogo='https://etf.deutsche-am.com/globalassets/_-shared/logos/logo_xtrackers-by-deutsche-am_amber-black.svg';
 function logoUrl(s){
- if(s==='XEON'||s==='XNAS')return xtrackersLogo;
- if(s==='IB1T')return 'https://logoapi.sh/icon/ishares.com.svg?fallback=404';
- if(s==='SPYL')return 'https://logoapi.sh/icon/ssga.com.svg?fallback=404';
- const ticker=D[s]?.symbol;
+ const root=symbolRoot(s);
+ if(root==='XEON'||root==='XNAS')return xtrackersLogo;
+ if(root==='IB1T')return 'https://logoapi.sh/icon/ishares.com.svg?fallback=404';
+ if(root==='SPYL')return 'https://logoapi.sh/icon/ssga.com.svg?fallback=404';
+ const ticker=isOption(s)?D[underlying(s)]?.symbol||root:D[s]?.symbol;
  if(!ticker||!/^[A-Z0-9][A-Z0-9.-]{0,40}$/.test(ticker))return '';
  return `https://logoapi.sh/ticker/${ticker}.svg?fallback=none`;
 }
 function logo(s){
- if(D[s]?.group==='Options')return '<span class="logo opt">'+D[s].right+'</span>';
- const initials=escapeText(s.slice(0,2));
+ const initials=escapeText(symbolRoot(s).slice(0,2));
  const url=logoUrl(s);
  if(!url)return `<span class="logo generic">${initials}</span>`;
  return `<span class="logo generic" aria-hidden="true"><img src="${url}" alt="" referrerpolicy="no-referrer" hidden><span>${initials}</span></span>`;
@@ -63,7 +63,8 @@ const day=d=>Date.parse(d)/86400000;
 const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
 let start,end;
 const isOption=s=>D[s]?.group==='Options';
-const pretty=s=>isOption(s)?D[s].root+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
+const symbolRoot=s=>isOption(s)?D[s].root:s;
+const pretty=s=>isOption(s)?symbolRoot(s)+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function hydrate(){
  start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
@@ -209,7 +210,6 @@ function typeTag(s){
  const type=isOption(s)?'Option':s==='IB1T'?'ETP':group(s)==='ETFs'?'ETF':'Stock';
  return `<span class="assetBadge t${type}">${type}</span>`;
 }
-const symbolRoot=s=>isOption(s)?D[s].root:s;
 const contractText=s=>money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put')+' · '+when(D[s].expiry,true);
 function rowInstrument(s){
  return `${logo(s)}<span class="idBlock"><span class="idLine">${symbolRoot(s)} ${typeTag(s)}</span>${isOption(s)?'<span class="contractText">'+contractText(s)+'</span>':''}</span>`;
