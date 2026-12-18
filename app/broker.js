@@ -184,6 +184,46 @@ const broker = (() => {
     return {added: adds.length, duplicates: orders.length - adds.length, symbols: [...new Set(adds.map(t => t.s))]};
   }
 
+  function instrumentPositions(orders) {
+    const positions = new Map();
+    // Keep cash flows per instrument and replay each account in execution order.
+    for (let i = orders.length - 1; i >= 0; i--) {
+      const {s, acct, side, q, value, fee, date} = orders[i];
+      if (!positions.has(s)) positions.set(s, {accounts: new Map(), grossCash: '0', fees: '0', realized: null});
+      const instrument = positions.get(s);
+      const {accounts} = instrument;
+      const buy = side === 'BUY';
+      instrument.grossCash = add(instrument.grossCash, buy ? '-' + value : value);
+      instrument.fees = add(instrument.fees, fee);
+      instrument.lastTrade = date;
+
+      const position = accounts.get(acct) || {quantity: '0', basis: 0};
+      const before = Number(position.quantity);
+      const delta = buy ? q : '-' + q;
+      const units = Number(q);
+      const quantity = add(position.quantity, delta);
+      const after = Number(quantity);
+      // Include the fee per unit so a reversal splits it between the closing and opening portions.
+      const executionBasis = Number(add(value, buy ? fee : '-' + fee)) / units;
+      if (buy ? before < 0 : before > 0) {
+        const closed = Math.min(Math.abs(before), units);
+        instrument.realized = (instrument.realized ?? 0) + closed * (executionBasis - position.basis) * Math.sign(before);
+      }
+      if (!after) {
+        accounts.delete(acct);
+        continue;
+      }
+      let {basis} = position;
+      if (Math.sign(before) !== Math.sign(after)) {
+        basis = executionBasis;
+      } else if (Math.sign(after) === Math.sign(Number(delta))) {
+        basis = (Math.abs(before) * basis + units * executionBasis) / Math.abs(after);
+      }
+      accounts.set(acct, {quantity, basis});
+    }
+    return positions;
+  }
+
   function rowText(row) {
     let line = '', end = 0;
     for (const run of row) {
@@ -246,5 +286,5 @@ const broker = (() => {
     }
     return parse(lines, salt);
   }
-  return {readPDF, merge, validDate, stockSymbol, timePattern, contract, addAmounts: add};
+  return {readPDF, merge, instrumentPositions, validDate, stockSymbol, timePattern, contract, addAmounts: add};
 })();

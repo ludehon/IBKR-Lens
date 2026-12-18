@@ -74,16 +74,67 @@ function totalTradeVolume(orders){
   ?(tradeFx.loading?'Loading exchange rates…':`Exchange rates unavailable for ${missing} ${missing===1?'order':'orders'}`)
   :currencyMoney('USD',total);
 }
+function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
+ if(!accounts.size){
+  const value=Number(broker.addAmounts(grossCash,'-'+fees));
+  return {label:'Total PnL',value,title:'Realized PnL after fees across all imported trades'};
+ }
+ const asset=D[s],multiplier=isOption(s)?asset.multiplier:1;
+ const label='Latent PnL';
+ if(asset.expiry&&asset.expiry<today)return {label,value:null,title:'No closing trade imported for this expired contract'};
+ if(!multiplier)return {label,value:null,title:'Contract multiplier unavailable'};
+ let date='';
+ for(const d of Object.keys(asset.prices))if(d>=lastTrade&&d<=today&&d>date)date=d;
+ if(!date)return {label,value:null,title:'No saved close on or after the latest trade'};
+ const mark=asset.prices[date]*multiplier;
+ let value=0;
+ for(const {quantity,basis} of accounts.values())value+=Number(quantity)*(mark-basis);
+ return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
+}
+function pnlAmount(instrument,{label,value,title}){
+ const rounded=Number(value?.toFixed(2));
+ const available=Number.isFinite(rounded);
+ const sign=available?Math.sign(rounded):0;
+ const amount=available?(sign>0?'+':sign<0?'−':'')+money(instrument,Math.abs(rounded)):'Unavailable';
+ const color=sign>0?'pnlGain':sign<0?'pnlLoss':'';
+ return `<span title="${title}">${label} <strong class="${color}">${amount}</strong></span>`;
+}
+function pnlMarkup(orders,primary){
+ const s=orders[0]?.s;
+ if(!s)return '';
+ const mixed=orders.some(t=>t.s!==s);
+ const instrument=mixed?primary:s;
+ if(mixed&&!orders.some(t=>t.s===instrument))return '';
+ const pnl=positionPnLs.get(instrument);
+ if(!pnl)return '';
+ const label=(mixed?escapeText(pretty(instrument))+' ':'')+pnl.label;
+ let amounts=pnlAmount(instrument,{...pnl,label});
+ if(pnl.realized!==null){
+  amounts+=pnlAmount(instrument,{
+   label:'Realized PnL',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
+  });
+  amounts+=pnlAmount(instrument,{
+   label:'Total PnL',value:pnl.value===null?null:pnl.realized+pnl.value,
+   title:pnl.value===null?pnl.title:'Realized and latent PnL combined, after fees'
+  });
+ }
+ return amounts+
+  `<span title="Fees from all imported orders for this instrument">Total fees <strong>${money(instrument,pnl.fees)}</strong></span>`;
+}
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
 const day=d=>Date.parse(d)/86400000;
 const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
-let start,end;
+let start,end,positionPnLs;
 const isOption=s=>D[s]?.group==='Options';
 const symbolRoot=s=>isOption(s)?D[s].root:s;
 const pretty=s=>isOption(s)?symbolRoot(s)+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function hydrate(){
+ const positions=broker.instrumentPositions(T);
+ positionPnLs=new Map(Array.from(positions,([s,position])=>[s,{
+  ...instrumentPnL(s,position),fees:position.fees,realized:position.accounts.size?position.realized:null
+ }]));
  start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
  end=[today,T[0]?.date||today].sort().at(-1);
  document.body.classList.toggle('starting',!T.length);
@@ -1035,6 +1086,7 @@ function table(){
  const history=$('history');
  $('historyTitle').innerHTML=(log?'Trade log':'Trade history')+' <small>'+n+'</small>';
  $('historyVolumeTotal').textContent=totalTradeVolume(filtered);
+ $('historyPnl').innerHTML=pnlMarkup(filtered,!log&&selected.length===1?selected[0]:undefined);
  $('historyVolume').hidden=!n;
  $('sort').innerHTML='Date (ET) '+icon(asc?'arrow':'reverse',13);
  history.classList.toggle('withOptions',filtered.some(t=>isOption(t.s)));
