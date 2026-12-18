@@ -56,7 +56,13 @@ function logo(s){
  if(!url)return `<span class="logo generic">${initials}</span>`;
  return `<span class="logo generic" aria-hidden="true"><img src="${url}" alt="" referrerpolicy="no-referrer" hidden><span>${initials}</span></span>`;
 }
-const money=(s,v,n=2,max=n)=>(D[s].currency==='EUR'?'€':D[s].currency==='USD'?'$':D[s].currency+' ')+Number(v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:max});
+const currencyMoney=(currency,v,n=2,max=n)=>(currency==='EUR'?'€':currency==='USD'?'$':currency+' ')+new Intl.NumberFormat('en-US',{minimumFractionDigits:n,maximumFractionDigits:max}).format(v);
+const money=(s,v,n,max)=>currencyMoney(D[s].currency,v,n,max);
+function grossUsd(t){
+ const value=tradeFx.usdValue(t);
+ const text=value===null?'Unavailable':currencyMoney('USD',value);
+ return t.currency==='USD'?text:`<span title="Reported gross value ${money(t.s,t.value)}">${text}</span>`;
+}
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
 const day=d=>Date.parse(d)/86400000;
@@ -219,9 +225,29 @@ function quantity(t){
  return t.q+' '+unit+(Number(t.q)===1?'':'s');
 }
 
+const instrumentSort=$('instrumentSort');
 function items(){
  const query=$('search').value.toLowerCase().trim();
- $('items').innerHTML=symbols.filter(s=>(category==='All'||group(s)===category)&&(s+' '+names[s]+' '+pretty(s)).toLowerCase().includes(query)).map(s=>`<div class="asset" data-symbol="${s}" data-selected="${selected.includes(s)}"><button class="openAsset" title="Show ${pretty(s)} only · ${D[s].currency}">${logo(s)}<span class="text"><strong>${pretty(s)}</strong><em>${names[s]}</em></span></button><button class="compareAsset" role="checkbox" aria-checked="${selected.includes(s)}" aria-label="Compare ${s}" title="Add or remove from comparison"><span class="check">${icon('check',13)}</span></button></div>`).join('')||'<div class="nothing">No instruments found</div>';
+ const visible=symbols.filter(s=>(category==='All'||group(s)===category)&&(s+' '+names[s]+' '+pretty(s)).toLowerCase().includes(query));
+ const rateStatus=$('instrumentRates');
+ rateStatus.hidden=true;
+ if(instrumentSort.value==='volume'){
+  const values=new Map(), missing=new Set();
+  for(const t of T){
+   const value=tradeFx.usdValue(t);
+   if(value===null)missing.add(t.s);
+   else values.set(t.s,broker.addAmounts(values.get(t.s)??'0',value));
+  }
+  for(const s of missing)values.delete(s);
+  visible.sort((a,b)=>{
+   const first=values.get(a),second=values.get(b);
+   if(first===undefined||second===undefined)return Number(second!==undefined)-Number(first!==undefined);
+   return Number(broker.addAmounts(second,'-'+first));
+  });
+  rateStatus.hidden=!visible.some(s=>missing.has(s));
+  rateStatus.textContent=tradeFx.loading?'Loading USD exchange rates…':'Some instruments lack USD exchange rates';
+ }
+ $('items').innerHTML=visible.map(s=>`<div class="asset" data-symbol="${s}" data-selected="${selected.includes(s)}"><button class="openAsset" title="Show ${pretty(s)} only · ${D[s].currency}">${logo(s)}<span class="text"><strong>${pretty(s)}</strong><em>${names[s]}</em></span></button><button class="compareAsset" role="checkbox" aria-checked="${selected.includes(s)}" aria-label="Compare ${s}" title="Add or remove from comparison"><span class="check">${icon('check',13)}</span></button></div>`).join('')||'<div class="nothing">No instruments found</div>';
  $('clear').textContent=selected.length?'Clear':'Select all';
  $('choose').innerHTML=icon('list')+'Instruments · '+(selected.length?selected.length+' selected':'Select charts')+icon('down',14);
  $('done').textContent='Show charts ('+selected.length+')';
@@ -232,6 +258,7 @@ function select(arr){
 }
 function toggle(s){select(selected.includes(s)?selected.filter(v=>v!==s):[...selected,s])}
 $('search').oninput=items;
+instrumentSort.onchange=()=>{items();saveView()};
 $('items').onclick=e=>{
  const row=e.target.closest('[data-symbol]');
  if(!row)return;
@@ -487,7 +514,7 @@ function badge(side,r){
 }
 function details(ts){
  const d=ts[0].date;
- $('detail').innerHTML=`<div class="row"><h2>${when(d,true)}</h2><button data-close aria-label="Close">${icon('x')}</button></div><p>${ts.length} order${ts.length>1?'s':''} · Eastern time</p>`+ts.map(t=>`<div class="order"><div class="row"><strong class="label">${rowInstrument(t.s)} ${tag(t.side)}</strong><span>${t.time} ET</span></div><h3>${t.q}${isOption(t.s)?' contract'+(+t.q===1?'':'s'):''} × ${money(t.s,t.p,2,9)}${isOption(t.s)&&D[t.s].multiplier?' × '+D[t.s].multiplier:''}</h3>${isOption(t.s)?'<p>'+pretty(t.s)+' · '+when(D[t.s].expiry,true)+' · '+t.effect+'</p>':''}<p>Gross ${money(t.s,t.value)} · Fees ${money(t.s,t.fee)} · ${t.kind==='MKT'?'Market':t.kind==='LMT'?'Limit':t.kind} order</p>${underlying(t.s)&&D[underlying(t.s)].prices[d]?'<p>'+underlying(t.s)+' close on trade date · '+closePrice(underlying(t.s),D[underlying(t.s)].prices[d])+'</p>':''}<p>${isOption(t.s)?'Option close':'Daily close'} ${D[t.s].prices[d]?closePrice(t.s,D[t.s].prices[d]):'unavailable'}</p></div>`).join('');
+ $('detail').innerHTML=`<div class="row"><h2>${when(d,true)}</h2><button data-close aria-label="Close">${icon('x')}</button></div><p>${ts.length} order${ts.length>1?'s':''} · Eastern time</p>`+ts.map(t=>`<div class="order"><div class="row"><strong class="label">${rowInstrument(t.s)} ${tag(t.side)}</strong><span>${t.time} ET</span></div><h3>${t.q}${isOption(t.s)?' contract'+(+t.q===1?'':'s'):''} × ${money(t.s,t.p,2,9)}${isOption(t.s)&&D[t.s].multiplier?' × '+D[t.s].multiplier:''}</h3>${isOption(t.s)?'<p>'+pretty(t.s)+' · '+when(D[t.s].expiry,true)+' · '+t.effect+'</p>':''}<p>Gross (USD) ${grossUsd(t)} · Fees ${money(t.s,t.fee)} · ${t.kind==='MKT'?'Market':t.kind==='LMT'?'Limit':t.kind} order</p>${underlying(t.s)&&D[underlying(t.s)].prices[d]?'<p>'+underlying(t.s)+' close on trade date · '+closePrice(underlying(t.s),D[underlying(t.s)].prices[d])+'</p>':''}<p>${isOption(t.s)?'Option close':'Daily close'} ${D[t.s].prices[d]?closePrice(t.s,D[t.s].prices[d]):'unavailable'}</p></div>`).join('');
  $('detail').showModal()
 }
 function buildPlots(){
@@ -994,11 +1021,21 @@ function table(){
  const visible=filtered.slice(off,off+size);
  const history=$('history');
  $('historyTitle').innerHTML=(log?'Trade log':'Trade history')+' <small>'+n+'</small>';
+ let total='0', missing=0;
+ for(const t of filtered){
+  const value=tradeFx.usdValue(t);
+  if(value===null)missing++;
+  else total=broker.addAmounts(total,value);
+ }
+ $('historyVolumeTotal').textContent=missing
+  ?(tradeFx.loading?'Loading exchange rates…':`Exchange rates unavailable for ${missing} ${missing===1?'order':'orders'}`)
+  :currencyMoney('USD',total);
+ $('historyVolume').hidden=!n;
  $('sort').innerHTML='Date (ET) '+icon(asc?'arrow':'reverse',13);
  history.classList.toggle('withOptions',filtered.some(t=>isOption(t.s)));
  history.classList.toggle('paginated',n>size);
  history.style.setProperty('--unused-trade-rows',size-visible.length);
- $('rows').innerHTML=visible.map((t,i)=>`<tr><td><button data-order="${off+i}">${when(t.date,true)} <time>${t.time}</time></button></td><td><button class="label" title="Show ${t.s} chart" data-focus="${t.s}">${rowInstrument(t.s)}</button></td><td>${tag(t.side)}${isOption(t.s)?'<span class="effect">'+t.effect+'</span>':''}</td><td>${isOption(t.s)?quantity(t):t.q}</td><td>${money(t.s,t.p,2,9)}</td><td>${money(t.s,t.value)}</td><td>${money(t.s,t.fee)}</td></tr>`).join('');
+ $('rows').innerHTML=visible.map((t,i)=>`<tr><td><button data-order="${off+i}">${when(t.date,true)} <time>${t.time}</time></button></td><td><button class="label" title="Show ${t.s} chart" data-focus="${t.s}">${rowInstrument(t.s)}</button></td><td>${tag(t.side)}${isOption(t.s)?'<span class="effect">'+t.effect+'</span>':''}</td><td>${isOption(t.s)?quantity(t):t.q}</td><td>${money(t.s,t.p,2,9)}</td><td>${grossUsd(t)}</td><td>${money(t.s,t.fee)}</td></tr>`).join('');
  $('empty').textContent=n?'':'No matching orders in this selection.';
  $('status').textContent=n?(off+1)+'–'+Math.min(off+size,n)+' of '+n+' orders':'';
  $('prev').disabled=!page;$('next').disabled=off+size>=n;$('export').disabled=!n;
@@ -1023,7 +1060,7 @@ let lastSavedView;
 function saveView(){
  // Save the manual window behind Fit to trades, never its computed dates.
  const dates=beforeFit||{a,b,range,atEnd:b===end};
- const json=JSON.stringify({selected,category,asc,candles,lineLayout,singleScale,logScale,vol,tradeVolume,marks,optionOverlay,fitSignals,fitTrades:fit.checked,dates});
+ const json=JSON.stringify({selected,category,instrumentSort:instrumentSort.value,asc,candles,lineLayout,singleScale,logScale,vol,tradeVolume,marks,optionOverlay,fitSignals,fitTrades:fit.checked,dates});
  if(json===lastSavedView)return;
  try{localStorage.setItem(viewKey,json);lastSavedView=json}catch{}
 }
@@ -1031,6 +1068,8 @@ function restoreView(){
  let view;
  try{view=JSON.parse(localStorage.getItem(viewKey))}catch{return}
  if(!view||typeof view!=='object')return;
+ // The previous default was saved automatically. Only an explicit Library order choice overrides Trade value.
+ instrumentSort.value=view.instrumentSort==='library'?'library':'volume';
  if(Array.isArray(view.selected)){
   const valid=[...new Set(view.selected.filter(s=>symbols.includes(s)))];
   if(valid.length||!view.selected.length)selected=valid;
@@ -1061,6 +1100,7 @@ function restoreView(){
  beforeFit=fit.checked?{a,b,range,atEnd:b===end}:null;
 }
 restoreView();
+loadExchangeRates();
 items();render();
 $('storage').textContent=library.persistent
  ?'Trades and prices are saved in this browser profile. Download a backup before clearing site data or changing browsers.'
@@ -1093,12 +1133,18 @@ $('startFiles').onchange=event=>{
 $('import').onclick=()=>$('importer').showModal();
 $('browse').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)ingest(files)};
+function loadExchangeRates(retry=false){
+ const request=tradeFx.load(T,retry);
+ if(!request)return;
+ request.then(()=>{items();table()});
+}
 function updateLibrary(){
  const latest=b===end;
  ({assets:D,orders:T,checked}=library.data);
  today=localDate();
  hydrate();
  if(latest)b=end;
+ loadExchangeRates();
  items();render();
 }
 
@@ -1192,7 +1238,7 @@ async function refreshPrices(prefix='',warn=false){
  finally{working(false)}
 }
 $('importPrices').onclick=openPriceFiles;
-$('refresh').onclick=()=>refreshPrices();
+$('refresh').onclick=()=>{loadExchangeRates(true);items();table();refreshPrices()};
 function prepareImport(){
  if(full)expand();
  document.body.classList.remove('picking');

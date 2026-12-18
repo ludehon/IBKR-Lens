@@ -246,5 +246,5 @@ const broker = (() => {
     }
     return parse(lines, salt);
   }
-  return {readPDF, merge, validDate, stockSymbol, timePattern, contract};
+  return {readPDF, merge, validDate, stockSymbol, timePattern, contract, addAmounts: add};
 })();

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TradeLens · Trade explorer</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://proxy.cors.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://proxy.cors.dev https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="ui.css"></head>
 <body class="starting">
@@ -43,6 +43,8 @@
 <div class="row heading"><h2>Instruments <small id="count">0</small></h2><button class="link" id="clear">Clear</button></div>
 <label class="search"><i data-i="search"></i><input id="search" autocomplete="off" type="search" placeholder="Search instruments" aria-label="Search instruments"></label>
 <div class="seg categories"><button class="active" data-cat="All">All</button><button data-cat="Stocks">Stocks</button><button data-cat="ETFs">ETFs</button><button data-cat="Options">Options</button></div>
+<label class="row instrumentSort">Sort by<select id="instrumentSort" autocomplete="off" title="Total gross value of all imported buys and sells in USD, highest first"><option value="volume">Trade value</option><option value="library">Library order</option></select></label>
+<p id="instrumentRates" class="caption" role="status" hidden></p>
 <div id="items"></div>
 <button class="mobile box" id="done">Show charts</button>
 </aside>
@@ -65,10 +67,10 @@
 <div class="foot row"><div class="tradeKeys"><div id="key"></div><span id="optKey" hidden title="Option markers use the underlying closing price for the trade date."><i></i>Options at daily close</span></div><div class="toggles"><button role="switch" id="optionSwitch" aria-checked="true" hidden>Options<b></b></button><button role="switch" id="volume" aria-checked="false">Market volume<b></b></button><button role="switch" id="tradeVolume" aria-checked="true" title="Show your daily buys and sells in bars below the chart">Trade volume<b></b></button><button role="switch" id="fitSignals" aria-checked="true" title="Anchor trades to the daily close">Fit signals<b></b></button><button role="switch" id="markers" aria-checked="true">Trades<b></b></button><span id="logScaleControl"><button role="switch" id="logScale" aria-checked="false">Log scale<b></b></button></span></div></div>
 </section>
 <section class="card" id="history">
-<div class="tablehead row"><h2 id="historyTitle"></h2><div class="actions">
+<div class="tablehead row"><div><h2 id="historyTitle"></h2><p id="historyVolume" class="caption" hidden>Total trade value (USD) <strong id="historyVolumeTotal"></strong></p></div><div class="actions">
 <select id="assetType" aria-label="Filter by asset type"><option value="">All types</option><option>Stocks</option><option>ETFs</option><option>Options</option></select><select id="ticker" aria-label="Filter by instrument"></select><select id="side" aria-label="Filter by side"><option value="">All sides</option><option value="BUY">Buy</option><option value="SELL">Sell</option></select>
 <button id="export" class="box" aria-label="Export CSV"><i data-i="download"></i><span>Export CSV</span></button></div></div>
-<div class="scroll"><table><thead><tr><th><button id="sort"></button></th><th>Instrument</th><th>Side</th><th>Quantity</th><th>Trade price</th><th>Gross value</th><th>Fees</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th><button id="sort"></button></th><th>Instrument</th><th>Side</th><th>Quantity</th><th>Trade price</th><th>Gross value (USD)</th><th>Fees</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty"></div>
 <div class="row pagination"><span id="status"></span><div><button id="prev" class="box" aria-label="Previous page"><i data-i="previous"></i></button><button id="next" class="box" aria-label="Next page"><i data-i="next"></i></button></div></div>
 </section>
@@ -82,6 +84,7 @@
 <p>LogoAPI.sh supplies company and fund logos. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. Ticker initials appear when a logo is unavailable.</p>
 <h3>Trades · Interactive Brokers</h3>
 <p><span id="stats"></span> The ETF filter includes exchange-traded products. The Options filter lists each contract separately. Forex is excluded.</p>
+<p>Trade values in the instrument sort and history use <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> daily USD reference rates. If a day has no rate, TradeLens uses the most recent rate from the preceding week. Requests send currency codes and calendar date ranges.</p>
 <p>Each row represents one order at its reported price, including any partial fills. Times are Eastern. Gross value and fees use the statement’s rounded order amounts. The chart uses trade dates. On an underlying chart, purple diamonds mark option orders at the underlying’s closing price on the trade date. Hover or select one for the premium. In a combined comparison, a selected contract uses its own line. On separate charts, orders can appear on both lines and count once in trade history. In line mode, Fit signals anchors markers to the daily close. Switch it off to plot execution prices. Candle markers use the execution price within the daily range and the nearest end of the wick for trades outside it. When daily price data is unavailable, markers use execution prices. Same-day orders on the same side use a quantity-weighted average. A rising sun marks pre-market trades and a crescent moon marks after-hours trades. Both appear when a group includes both sessions. Standard hours apply for US listings (9:30 am–4 pm Eastern) or German .DE listings (9 am–5:30 pm Berlin). Special trading days and early closes are not included. Hover for individual prices and Eastern times. Select a marker to see each order.</p>
 <h3>Daily prices · Yahoo Finance</h3>
 <p class="priceSource"></p>
@@ -97,5 +100,6 @@
 <script src="broker.js"></script>
 <script src="library.js"></script>
 <script src="prices.js"></script>
+<script src="fx.js"></script>
 <script src="ui.js"></script>
 </body></html>

@@ -38,8 +38,11 @@ input::placeholder{color:#8691a6}
 .seg button,.ranges button{color:#65718a;padding:0 13px;font-size:13px;height:29px;border-radius:6px}
 .seg .active{color:var(--blue);background:white;box-shadow:0 1px 4px #1c2a491f}
 .seg button:hover,.ranges button:hover{color:var(--blue)}
-.categories{margin:13px 5px 16px}
+.categories{margin:13px 5px 9px}
 .categories button{flex:1}
+.instrumentSort{margin:0 5px 8px;font-size:13px;color:var(--gray)}
+#instrumentSort{height:32px}
+#instrumentRates{margin:0 5px 8px}
 .asset{padding:10px 11px;width:100%;height:61px;border-radius:10px;gap:12px;text-align:left;justify-content:flex-start;border:1px solid transparent;margin:2px 0}
 .asset:hover{background:#f8f9fd}
 .asset[data-selected=true]{background:var(--pale);border-color:#dbe3ff}
@@ -93,6 +96,8 @@ input::placeholder{color:#8691a6}
 #history.paginated .scroll{padding-bottom:calc(var(--unused-trade-rows) * var(--trade-row-height))}
 #history.paginated tbody tr{height:var(--trade-row-height)}
 .tablehead{padding:20px 24px}
+#historyVolume{margin:5px 0 0}
+#historyVolumeTotal{color:var(--ink)}
 .actions{gap:10px}
 select{appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2357657b' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
 .scroll{overflow:auto}
