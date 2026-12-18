@@ -1,5 +1,4 @@
 const market = (() => {
-  const extension = ['chrome-extension:', 'moz-extension:'].includes(location.protocol);
   const listed = asset => /^[A-Z0-9][A-Z0-9.-]{0,40}$/.test(asset.symbol);
   const firstYear = () => Math.min(new Date().getFullYear(), Number(library.data.orders.at(-1)?.date.slice(0, 4) || Infinity));
 
@@ -43,7 +42,7 @@ const market = (() => {
     for (const site of ['query1','query2']) {
       try {
         const chartUrl = url(asset, site);
-        const response = await fetch(extension ? chartUrl : 'https://proxy.cors.dev/' + chartUrl, {
+        const response = await fetch('https://proxy.cors.dev/' + chartUrl, {
           signal: AbortSignal.timeout(14000), credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error'
         });
         if (!response.ok || Number(response.headers.get('Content-Length')) > 10000000) continue;
@@ -120,5 +119,5 @@ const market = (() => {
     const {updated} = await save(results);
     return {updated, issues};
   }
-  return {extension, url, refresh, loadFiles, loadSavedPrices};
+  return {url, refresh, loadFiles, loadSavedPrices};
 })();

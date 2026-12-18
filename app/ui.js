@@ -1065,19 +1065,13 @@ items();render();
 $('storage').textContent=library.persistent
  ?'Trades and prices are saved in this browser profile. Download a backup before clearing site data or changing browsers.'
  :'Storage is unavailable. Download a backup before closing this tab.';
-if(location.protocol==='moz-extension:'){
- $('storage').textContent+=' Temporary add-ons are removed when Firefox restarts. Download a backup before closing Firefox.';
-}
 for(const label of document.querySelectorAll('.priceSource')){
- label.textContent=market.extension
-  ?'Price requests send symbols and a date range directly to Yahoo Finance.'
-  :'Price requests send symbols and a date range to Yahoo Finance through the cors.dev relay.';
+ label.textContent='Price requests send symbols and a date range to Yahoo Finance through the cors.dev relay.';
 }
 function notice(message,warn=false){
  const el=$('notice');
  el.textContent=message;
  if(!library.persistent)el.textContent+=' Storage unavailable. Use Data sources → Download backup before closing this tab.';
- else if(location.protocol==='moz-extension:'&&T.length)el.textContent+=' For temporary installs, use Data sources → Download backup before closing Firefox.';
  el.parentElement.parentElement.hidden=false;
  el.parentElement.classList.toggle('warn',warn);
 }
