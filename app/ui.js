@@ -331,7 +331,19 @@ function items(){
  $('choose').innerHTML=icon('list')+'Instruments · '+(selected.length?selected.length+' selected':'Select charts')+icon('down',14);
  $('done').textContent='Show charts ('+selected.length+')';
 }
+// A shorter history can clamp the page scroll and push the sticky panel above
+// the viewport. Keep the grid tall enough for it until the user scrolls up.
+function reservePanelSpace(limit=Infinity){
+ const content=$('content');
+ if(window.innerWidth<=800||window.scrollY<=0||activeTab!=='charts'){
+  content.style.minHeight='';
+  return;
+ }
+ const height=window.innerHeight-14-content.getBoundingClientRect().top;
+ if(height<limit)content.style.minHeight=height+'px';
+}
 function select(arr){
+ reservePanelSpace();
  if(arr.length<2)singleScale='Price';
  selected=arr;page=0;$('side').value='';items();render();
 }
@@ -563,8 +575,6 @@ function render(){
   const skipped=T.filter(t=>inside(t.date)&&selected.includes(underlying(t.s))&&(mode==='Separate'||!selected.includes(t.s))&&!D[underlying(t.s)].prices[t.date]);
   if(skipped.length)notes.push(skipped.length+' option order'+(skipped.length===1?' has':'s have')+' no underlying close. See trade history for details.');
  }
- if(single&&isOption(s)&&underlying(s))notes.push('Select '+underlying(s)+' to see these trades on the underlying chart.');
- if(single&&isOption(s))notes.push('Premium per unit · Expiry '+when(D[s].expiry,true)+(D[s].multiplier?' · Multiplier ×'+D[s].multiplier:''));
  const missing=selected.filter(v=>!closes(v).length);
  if(missing.length)notes.push('No closes in this range for '+missing.join(', ')+'. '+(mode==='% Change'?'Use price charts to see executions.':'Only trade markers are available.'));
  $('context').hidden=!notes.length;$('context').textContent=notes.join(' ');
@@ -1728,6 +1738,8 @@ if(location.hash==='#options'){
 // The sticky sidebar starts below the header and any import or refresh notice.
 const panel=$('panel');
 function fitPanel(){
+ const reserved=$('content').style.minHeight;
+ if(reserved)reservePanelSpace(parseFloat(reserved));
  if(window.innerWidth<=800||!panel.getClientRects().length)return;
  const top=Math.max(14,Math.ceil(panel.getBoundingClientRect().top))+'px';
  if(panel.style.getPropertyValue('--panel-top')!==top)panel.style.setProperty('--panel-top',top);
