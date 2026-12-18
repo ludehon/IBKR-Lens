@@ -867,10 +867,8 @@ function draw(el,syms,id){
   const ordinate=num(g.under||g.s,signalPrice(g,useBars));
   const sessions=[...new Set(g.ts.map(extendedSession).filter(Boolean))];
   const qty=formatQuantity(tradeQuantity(g));
-  const action=g.under?(D[g.s].right==='C'?'Call':'Put'):(g.side==='BUY'?'Buy':'Sell');
-  const label=compact?(g.under?action[0]+qty:qty):action+' '+qty;
-  const baseHalf=compact?(g.under?18:12):(g.under?26:22);
-  const half=baseHalf+Math.ceil((qty.length+(compact?0:1))*3.6);
+  const label=isOption(g.s)?D[g.s].right+' '+qty:qty;
+  const half=(g.under?14:13)+Math.ceil(label.length*3.6);
   return {i,half,label,qty,px:x(g.date),py:y(ordinate),dir:g.side==='BUY'?1:-1,sessions,extended:sessions.length>0};
  });
  const placed=[];
