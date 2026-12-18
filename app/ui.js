@@ -91,16 +91,11 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
  for(const {quantity,basis} of accounts.values())value+=Number(quantity)*(mark-basis);
  return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
 }
-function pnlMoney(instrument,value){
- const currency=D[instrument].currency;
- const amount=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
- return amount+(currency==='USD'?'$':currency==='EUR'?'€':' '+currency);
-}
 function pnlAmount(instrument,{label,value,title}){
  const rounded=Number(value?.toFixed(2));
  const available=Number.isFinite(rounded);
  const sign=available?Math.sign(rounded):0;
- const amount=available?(sign>0?'+':sign<0?'−':'')+pnlMoney(instrument,Math.abs(rounded)):'Unavailable';
+ const amount=available?(sign>0?'+':sign<0?'−':'')+money(instrument,Math.abs(rounded)):'Unavailable';
  const color=sign>0?'pnlGain':sign<0?'pnlLoss':'';
  return `<span title="${escapeText(pretty(instrument))} · ${title}">${label} <strong class="${color}">${amount}</strong></span>`;
 }
@@ -122,7 +117,7 @@ function pnlMarkup(orders,primary){
   }));
  }
  amounts.push(pnlAmount(instrument,pnl),
-  `<span title="Fees from all imported orders for ${escapeText(pretty(instrument))}">Total fees <strong>${pnlMoney(instrument,pnl.fees)}</strong></span>`);
+  `<span title="Fees from all imported orders for ${escapeText(pretty(instrument))}">Total fees <strong>${money(instrument,pnl.fees)}</strong></span>`);
  return amounts.join(', ');
 }
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
