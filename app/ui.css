@@ -100,10 +100,10 @@ input::placeholder{color:#8691a6}
 #historyVolume strong{color:var(--ink)}
 #historyPnl:empty{display:none}
 #historyPnl>span{white-space:nowrap}
-#historyPnl .pnlGain{color:#00805a}
-#historyPnl .pnlLoss{color:#c92f48}
-.dark #historyPnl .pnlGain{color:var(--green)}
-.dark #historyPnl .pnlLoss{color:var(--red)}
+:is(#historyPnl,#results) .pnlGain{color:#00805a}
+:is(#historyPnl,#results) .pnlLoss{color:#c92f48}
+.dark :is(#historyPnl,#results) .pnlGain{color:var(--green)}
+.dark :is(#historyPnl,#results) .pnlLoss{color:var(--red)}
 .tradeTotals{display:flex;flex-direction:column;gap:4px}
 .actions{gap:10px}
 select{appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2357657b' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
@@ -125,7 +125,8 @@ tbody tr:hover{background:#fafbfe}
 .pagination button{width:32px;height:30px;padding:0;display:grid;place-items:center}
 .pagination svg{width:18px;height:18px;stroke-width:2.5}
 #empty:not(:empty),.nothing{padding:42px 12px;color:var(--gray);text-align:center}
-body.log main{display:block}
+body.log main,body.summarizing main{display:block}
+body.summarizing :is(aside,#market,#choose,#history,#dates){display:none!important}
 body.log #history{margin:0}
 body.log :is(aside,#market,#choose),body:not(.log) #ticker,.mobile,[hidden]{display:none!important}
 dialog{max-width:min(500px,94vw);max-height:88dvh;overflow:auto;color:inherit;padding:26px;width:100%;line-height:1.5}
@@ -411,3 +412,72 @@ body:not(.log) #assetType{display:none}
 .openAsset{flex:1;gap:inherit;text-align:left}
 .compareAsset{position:relative;border-radius:5px}
 .compareAsset::before{content:"";position:absolute;inset:-5px}
+
+#results .card{overflow:hidden}
+.pnlGroup,#tradeStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:23px}
+.pnlGroup+.pnlGroup,#tradeStats{border-top:1px solid var(--line)}
+:is(.pnlGroup,#tradeStats)>div{padding-inline:24px;display:grid;align-content:space-between;gap:7px;overflow-wrap:anywhere}
+:is(.pnlGroup,#tradeStats)>div+div{border-left:1px solid var(--line)}
+:is(.pnlGroup,#tradeStats) span{color:var(--gray);font-size:13px;font-weight:550}
+.pnlGroup{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pnlGroup strong{font-size:clamp(20px,2vw,27px);letter-spacing:-.7px;font-weight:650}
+@media(min-width:591px) and (max-width:1100px){
+ .pnlGroup{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}
+ .pnlGroup>div{grid-column:span 2}
+ .pnlGroup>div:nth-child(n+4){grid-column:span 3}
+ #results .pnlGroup>div:nth-child(4){border:0}
+}
+#tradeStats{padding-block:16px}
+#tradeStats strong{font-size:17px;font-weight:600}
+#pnlNote{margin:0;padding:13px 24px;border-top:1px solid var(--line);line-height:1.55}
+.breakdown{margin-top:20px}
+#results :is(th,td):not(:first-child){text-align:right}
+#pnlHead button{gap:4px;width:100%;justify-content:flex-end}
+#pnlHead th:first-child button{justify-content:flex-start}
+#pnlHead [aria-sort]{color:var(--blue)}
+#pnlHead th:not([aria-sort]) i{opacity:.55}
+#pnlRows td{padding-block:12px}
+#pnlRows tr:last-child td{border-bottom:0}
+#pnlRows td:not(.pnlTotal) strong{font-weight:500}
+.pnlTotal strong{font-size:14px;font-weight:650}
+.usdEstimate{display:block;color:var(--gray);font-size:12px;margin-top:3px}
+.pnlValue{display:flex;align-items:center;justify-content:flex-end}
+.pnlScale{width:clamp(110px,calc(65vw - 510px),270px);position:relative;height:22px}
+.pnlScale+div{min-width:106px}
+.pnlScale:before,.pnlScale i{position:absolute;left:50%}
+.pnlScale:before{content:"";width:1px;height:100%;background:var(--line)}
+.pnlScale i{height:10px;top:6px;min-width:2px;border-radius:0 3px 3px 0;background:var(--green)}
+.pnlScale .negative{left:auto;right:50%;border-radius:3px 0 0 3px;background:var(--red)}
+@media(min-width:801px) and (max-width:1220px){
+ .top{gap:18px}.end{gap:7px}nav{gap:14px}#refresh span{display:none}
+}
+@media(min-width:801px) and (max-width:1050px){
+ body:not(.starting) .top{height:auto;flex-wrap:wrap;padding-top:12px;gap:6px}
+ nav{order:3;height:42px;width:100%;gap:24px}
+}
+@media(max-width:980px){
+ .pnlScale{display:none}
+ .pnlScale+div{min-width:0}
+ #results :is(td,th):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--line)}
+ #pnlRows td:first-child{background:var(--surface,white)}
+ :is(.pnlGroup,#tradeStats)>div{padding-inline:14px}
+ #pnlNote{padding:10px 14px}
+}
+@media(max-width:590px){
+ .summarizing .end{width:auto;order:1;padding-bottom:0}
+ nav{width:100%;justify-content:space-between;gap:4px}
+ nav button{gap:5px;font-size:13px}
+ .pnlGroup{grid-template-columns:repeat(2,1fr);padding-block:16px;row-gap:15px}
+ :is(.pnlGroup,#tradeStats)>div{gap:4px;padding-inline:12px}
+ .pnlGroup>div:first-child{grid-column:1/-1}
+ #results .pnlGroup>div:nth-child(even){border:0}
+ :is(.pnlGroup,#tradeStats) span{font-size:12px}
+ #tradeStats{grid-template-columns:1.6fr 1fr auto;padding-block:12px}
+ #tradeStats strong{font-size:14px}
+ .pnlGroup strong{font-size:18px}
+ .pnlGroup>div:first-child strong{font-size:26px}
+ .breakdown{margin-top:12px}
+ #results :is(th,td):last-child{padding-right:12px}
+ #results .contractText{white-space:normal;max-width:120px;text-align:left}
+}
+@media(max-width:360px){nav button{font-size:12px}nav i{display:none}}

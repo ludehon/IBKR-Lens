@@ -37,7 +37,7 @@ document.addEventListener('load',event=>{
 },true);
 const names={MSFT:'Microsoft',AMZN:'Amazon',GOOG:'Alphabet Class C',NVDA:'NVIDIA',MU:'Micron Technology',PL:'Planet Labs',RKLB:'Rocket Lab',XNAS:'Xtrackers Nasdaq 100',SPYL:'SPDR S&P 500',XEON:'Xtrackers EUR Overnight Rate Swap',IB1T:'iShares Bitcoin ETP'};
 const symbols=[],colors=['#405eef','#ed8a21','#932de6','#078e81','#dd4084','#619126','#986945','#00a6d0','#5242ae','#af591e','#657388'];
-const paths={previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
+const paths={sort:'M7 9l5-5 5 5M7 15l5 5 5-5',bars:'M3 3v18h18M7 16v-5m5 5V5m5 11V8',previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
 const icon=(i,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${i==='check'?3:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
 const xtrackersLogo='https://etf.deutsche-am.com/globalassets/_-shared/logos/logo_xtrackers-by-deutsche-am_amber-black.svg';
@@ -91,13 +91,16 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
  for(const {quantity,basis} of accounts.values())value+=Number(quantity)*(mark-basis);
  return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
 }
-function pnlAmount(instrument,{label,value,title}){
+function signedPnL(currency,value){
  const rounded=Number(value?.toFixed(2));
  const available=Number.isFinite(rounded);
  const sign=available?Math.sign(rounded):0;
- const amount=available?(sign>0?'+':sign<0?'−':'')+money(instrument,Math.abs(rounded)):'Unavailable';
+ const amount=available?(sign>0?'+':sign<0?'−':'')+currencyMoney(currency,Math.abs(rounded)):'Unavailable';
  const color=sign>0?'pnlGain':sign<0?'pnlLoss':'';
- return `<span title="${escapeText(pretty(instrument))} · ${title}">${label} <strong class="${color}">${amount}</strong></span>`;
+ return `<strong class="${color}">${amount}</strong>`;
+}
+function pnlAmount(instrument,{label,value,title}){
+ return `<span title="${escapeText(pretty(instrument))} · ${title}">${label} ${signedPnL(D[instrument].currency,value)}</span>`;
 }
 function pnlMarkup(orders,primary){
  const s=orders[0]?.s;
@@ -110,7 +113,7 @@ function pnlMarkup(orders,primary){
  const amounts=[];
  if(pnl.realized!==null){
   amounts.push(pnlAmount(instrument,{
-   label:'Total PnL',value:pnl.value===null?null:pnl.realized+pnl.value,
+   label:'Total PnL',value:pnl.total,
    title:pnl.value===null?pnl.title:'Realized and latent PnL combined, after fees'
   }),pnlAmount(instrument,{
    label:'Realized',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
@@ -124,16 +127,21 @@ const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
 const day=d=>Date.parse(d)/86400000;
 const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
-let start,end,positionPnLs;
+let start,end,positionPnLs,activity;
 const isOption=s=>D[s]?.group==='Options';
 const symbolRoot=s=>isOption(s)?D[s].root:s;
 const pretty=s=>isOption(s)?symbolRoot(s)+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function hydrate(){
  const positions=broker.instrumentPositions(T);
- positionPnLs=new Map(Array.from(positions,([s,position])=>[s,{
-  ...instrumentPnL(s,position),fees:position.fees,realized:position.accounts.size?position.realized:null
- }]));
+ activity=tradeActivity();
+ positionPnLs=new Map();
+ for(const [s,position] of positions){
+  const pnl=instrumentPnL(s,position),open=position.accounts.size>0;
+  const realized=open?position.realized:null;
+  const total=pnl.value===null?null:pnl.value+(realized??0);
+  positionPnLs.set(s,{...pnl,open,realized,total,fees:position.fees});
+ }
  start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
  end=[today,T[0]?.date||today].sort().at(-1);
  document.body.classList.toggle('starting',!T.length);
@@ -154,7 +162,7 @@ function hydrate(){
  }).join('');
 }
 hydrate();
-let a=start,b=end,range=start.slice(0,4)===end.slice(0,4)?'YTD':'All',selected=symbols.slice(0,1),category='All',mode='Price',vol=false,tradeVolume=true,marks=true,full=false,log=false,asc=false,page=0,filtered=[];
+let a=start,b=end,range=start.slice(0,4)===end.slice(0,4)?'YTD':'All',selected=symbols.slice(0,1),category='All',mode='Price',vol=false,tradeVolume=true,marks=true,full=false,activeTab='charts',asc=false,page=0,filtered=[];
 const inside=d=>d>=a&&d<=b;
 let optionOverlay=true,candles=false,fitSignals=true;
 let lineLayout='Overlay',singleScale='Price',logScale=false;
@@ -230,7 +238,7 @@ fit.onchange=()=>{
 };
 function fitDates(){
  if(!fit.checked||!beforeFit)return;
- if(log||!selected.length){
+ if(activeTab!=='charts'||!selected.length){
   a=beforeFit.range==='All'?start:beforeFit.a;
   b=beforeFit.atEnd?end:beforeFit.b;
   range=beforeFit.range;
@@ -286,6 +294,17 @@ function quantity(t){
  return t.q+' '+unit+(Number(t.q)===1?'':'s');
 }
 
+function tradeActivity(){
+ const totals=new Map();
+ for(const t of T){
+  if(!totals.has(t.s))totals.set(t.s,{trades:0,volume:'0',nativeVolume:'0'});
+  const row=totals.get(t.s),value=tradeFx.usdValue(t);
+  row.trades++;
+  row.nativeVolume=broker.addAmounts(row.nativeVolume,t.value);
+  row.volume=value===null||row.volume===null?null:broker.addAmounts(row.volume,value);
+ }
+ return totals;
+}
 const instrumentSort=$('instrumentSort');
 function items(){
  const query=$('search').value.toLowerCase().trim();
@@ -293,19 +312,12 @@ function items(){
  const rateStatus=$('instrumentRates');
  rateStatus.hidden=true;
  if(instrumentSort.value==='volume'){
-  const values=new Map(), missing=new Set();
-  for(const t of T){
-   const value=tradeFx.usdValue(t);
-   if(value===null)missing.add(t.s);
-   else values.set(t.s,broker.addAmounts(values.get(t.s)??'0',value));
-  }
-  for(const s of missing)values.delete(s);
   visible.sort((a,b)=>{
-   const first=values.get(a),second=values.get(b);
-   if(first===undefined||second===undefined)return Number(second!==undefined)-Number(first!==undefined);
+   const first=activity.get(a)?.volume,second=activity.get(b)?.volume;
+   if(first==null||second==null)return Number(second!=null)-Number(first!=null);
    return Number(broker.addAmounts(second,'-'+first));
   });
-  rateStatus.hidden=!visible.some(s=>missing.has(s));
+  rateStatus.hidden=!visible.some(s=>activity.get(s)?.volume===null);
   rateStatus.textContent=tradeFx.loading?'Loading USD exchange rates…':'Some instruments lack USD exchange rates';
  }
  $('items').innerHTML=visible.map(s=>`<div class="asset" data-symbol="${s}" data-selected="${selected.includes(s)}"><button class="openAsset" title="Show ${pretty(s)} only · ${D[s].currency}">${logo(s)}<span class="text"><strong>${pretty(s)}</strong><em>${names[s]}</em></span></button><button class="compareAsset" role="checkbox" aria-checked="${selected.includes(s)}" aria-label="Compare ${s}" title="Add or remove from comparison"><span class="check">${icon('check',13)}</span></button></div>`).join('')||'<div class="nothing">No instruments found</div>';
@@ -475,11 +487,21 @@ $('about').onclick=()=>$('source').showModal();
 document.addEventListener('click',e=>{let el=e.target.closest('[data-close]');if(el)el.closest('dialog').close()});
 function expand(){full=!full;document.body.classList.toggle('expanded',full);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){document.body.classList.remove('picking');if(full)expand()}});
-function section(v){
- log=v;document.body.classList.toggle('log',v);$('charts').classList.toggle('active',!v);$('log').classList.toggle('active',v);
+const tabs=document.querySelectorAll('nav button');
+function section(id){
+ activeTab=id;
+ for(const tab of tabs){
+  tab.classList.toggle('active',tab.id===id);
+  if(tab.id===id)tab.setAttribute('aria-current','page');
+  else tab.removeAttribute('aria-current');
+ }
+ document.body.classList.toggle('log',id==='log');
+ document.body.classList.toggle('summarizing',id==='tradesSummary');
+ $('results').hidden=id!=='tradesSummary';
+ if(id==='tradesSummary')loadExchangeRates();
  page=0;$('assetType').value='';$('ticker').value='';$('side').value='';render();window.scrollTo(0,0);
 }
-$('log').onclick=()=>section(true);$('charts').onclick=()=>section(false);
+for(const tab of tabs)tab.onclick=()=>section(tab.id);
 $('optionSwitch').onclick=()=>{optionOverlay=!optionOverlay;page=0;render()};
 $('tradeVolume').onclick=()=>{tradeVolume=!tradeVolume;render()};
 $('volume').onclick=()=>{vol=!vol;render()};
@@ -490,13 +512,14 @@ $('fitSignals').onclick=()=>{
 $('markers').onclick=()=>{marks=!marks;render()};
 $('logScale').onclick=()=>{logScale=!logScale;render()};
 function render(){
+ if(activeTab==='tradesSummary'){renderResults();return}
  const layout=candles?'Separate':lineLayout;
  mode=selected.length<2?singleScale:layout==='Overlay'?'% Change':'Separate';
  fitDates();
  saveView();
  $('dates').innerHTML=icon('date',16)+when(a,a.slice(0,4)!==b.slice(0,4))+' – '+when(b,true)+icon('down',13);
  table();
- if(log)return;
+ if(activeTab==='log')return;
  syncNavigator();
  let single=selected.length===1,s=selected[0],arr=s?closes(s):[],last=arr.at(-1),first=arr[0];
  $('market').querySelector('.foot').hidden=!s;
@@ -1074,8 +1097,122 @@ function draw(el,syms,id){
   p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();p.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}
  });
 }
+function summaryCurrencies(){
+ return [...new Set(Array.from(positionPnLs.keys(),s=>D[s].currency))];
+}
+function resultTotals(currency,rows){
+ const available=rows.filter(row=>row.cents!==null);
+ const winners=available.filter(row=>row.cents>0),losers=available.filter(row=>row.cents<0);
+ const amount=(list,field='cents')=>{
+  if(!available.length)return '—';
+  const cents=list.reduce((sum,row)=>sum+(field==='cents'?row.cents:toCents(row[field]??0)),0);
+  return signedPnL(currency,cents/100);
+ };
+ const count=list=>list.length+' instrument'+(list.length===1?'':'s');
+ return `<div class="pnlGroup">
+  <div><span>${available.length<rows.length?'Partial net':'Net'} PnL (${currency})</span>${amount(available)}</div>
+  <div><span>Realized PnL</span>${amount(available,'realized')}</div>
+  <div><span>Latent PnL</span>${amount(available,'latent')}</div>
+  <div><span>Gains · ${count(winners)}</span>${amount(winners)}</div>
+  <div><span>Losses · ${count(losers)}</span>${amount(losers)}</div>
+ </div>`;
+}
+let sortColumn='total',sortDirection=-1;
+const sortButtons=$('pnlHead').querySelectorAll('button');
+for(const button of sortButtons){
+ button.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>');
+ button.onclick=()=>{
+  const column=button.dataset.sort;
+  sortDirection=column===sortColumn?-sortDirection:column==='s'?1:-1;
+  sortColumn=column;
+  renderResults();
+ };
+}
+function compareResults(a,b){
+ const x=a[sortColumn],y=b[sortColumn];
+ if((x===null)!==(y===null))return x===null?1:-1;
+ if(sortColumn==='s')return sortDirection*x.localeCompare(y);
+ const unit=sortColumn==='volume'?'volumeUnit':'unit';
+ if(sortColumn!=='trades'&&a[unit]!==b[unit]){
+  return Number(b[unit]==='USD')-Number(a[unit]==='USD')||a[unit].localeCompare(b[unit]);
+ }
+ const diff=sortColumn==='volume'?Number(broker.addAmounts(x,'-'+y)):x-y;
+ return sortDirection*diff||a.s.localeCompare(b.s);
+}
+function resultRow({s,pnl,cents,unit,trades,volume,volumeUnit},max){
+ const currency=D[s].currency;
+ const width=cents?50*Math.abs(cents)/max:0;
+ const bar=width?`<i class="${cents>0?'positive':'negative'}" style="width:${width}%"></i>`:'';
+ const realized=pnl.open?pnl.realized:pnl.total;
+ const estimate=unit!==currency&&cents!==null
+  ?`<span class="usdEstimate">≈ ${currencyMoney('USD',cents/100)}</span>`:'';
+ return `<tr>
+  <td><button class="label" title="Show ${s} chart" data-focus="${s}">${rowInstrument(s)}</button></td>
+  <td class="pnlTotal" title="${pnl.title}"><div class="pnlValue">
+   <div class="pnlScale" aria-hidden="true">${bar}</div>
+   <div>${signedPnL(currency,pnl.total)}${estimate}</div>
+  </div></td>
+  <td>${realized===null?'—':signedPnL(currency,realized)}</td>
+  <td title="${pnl.title}">${pnl.open?signedPnL(currency,pnl.value):'—'}</td>
+  <td>${money(s,pnl.fees)}</td>
+  <td>${currencyMoney(volumeUnit,volume)}</td>
+  <td>${trades.toLocaleString('en-US')}</td>
+ </tr>`;
+}
+const toCents=value=>Math.round(Number(value.toFixed(2))*100);
+function renderResults(){
+ const currencies=summaryCurrencies();
+ const rates=new Map(currencies.map(currency=>[currency,tradeFx.usdRate(currency,today)]));
+ const combined=currencies.length>1&&currencies.every(currency=>rates.get(currency));
+ const usdVolume=Array.from(activity.values()).every(row=>row.volume!==null);
+ const groups=new Map(),volumes=new Map(),rows=[];
+ let missing=0;
+ for(const [s,pnl] of positionPnLs){
+  const currency=D[s].currency,unit=combined?'USD':currency;
+  const rate=combined?Number(rates.get(currency)):1;
+  const convert=value=>value===null?null:value*rate;
+  const total=convert(pnl.total);
+  // Sum rounded instrument results so the displayed gains and losses reconcile.
+  const cents=total===null?null:toCents(total);
+  if(cents===null)missing++;
+  const stats=activity.get(s),volumeUnit=usdVolume?'USD':currency;
+  const volume=usdVolume?stats.volume:stats.nativeVolume;
+  volumes.set(volumeUnit,broker.addAmounts(volumes.get(volumeUnit)??'0',volume));
+  const row={s,pnl,unit,cents,total,trades:stats.trades,volume,volumeUnit,fees:convert(pnl.fees),
+   realized:pnl.open?convert(pnl.realized):total,latent:pnl.open?convert(pnl.value):null};
+  if(!groups.has(unit))groups.set(unit,{instruments:[],max:0,fees:0});
+  const group=groups.get(unit);
+  group.instruments.push(row);
+  group.max=Math.max(group.max,Math.abs(cents));
+  group.fees+=row.fees;
+  rows.push(row);
+ }
+ const notes=['PnL includes fees on all imported trades and uses the latest saved close for open positions.'];
+ if(combined)notes.push('USD estimates use the latest exchange rates.'+(usdVolume?' Volume uses trade-date rates.':''));
+ if(!usdVolume||(!combined&&currencies.length>1))notes.push('Amounts without exchange rates are grouped by currency.');
+ if(missing)notes.push(`${missing} unpriced instrument${missing===1?'':'s'} excluded from PnL.`);
+ $('pnlTotals').innerHTML=Array.from(groups,([unit,g])=>resultTotals(unit,g.instruments)).join('');
+ const fees=Array.from(groups,([unit,g])=>currencyMoney(unit,g.fees)).join(' · ');
+ const volumeLabel=usdVolume?'Traded volume (USD)':'Traded volume';
+ $('volumeHeading').textContent=volumeLabel;
+ const volume=Array.from(volumes,([unit,value])=>currencyMoney(unit,value)).join(' · ');
+ $('tradeStats').innerHTML=`<div><span>${volumeLabel}</span><strong>${volume}</strong></div>
+  <div><span>Total fees</span><strong>${fees}</strong></div>
+  <div><span>Trades</span><strong>${T.length.toLocaleString('en-US')}</strong></div>`;
+ $('pnlNote').textContent=notes.join(' ');
+ $('pnlCount').textContent=rows.length;
+ for(const button of sortButtons){
+  const active=button.dataset.sort===sortColumn;
+  if(active)button.parentElement.setAttribute('aria-sort',sortDirection===1?'ascending':'descending');
+  else button.parentElement.removeAttribute('aria-sort');
+  button.querySelector('i').innerHTML=icon(active?(sortDirection===1?'arrow':'reverse'):'sort',13);
+ }
+ $('pnlRows').innerHTML=rows.sort(compareResults).map(row=>resultRow(row,groups.get(row.unit).max)).join('');
+}
 const size=10;
 function table(){
+ if(activeTab==='tradesSummary'){renderResults();return}
+ const log=activeTab==='log';
  filtered=(log?T.filter(t=>inside(t.date)&&(!$('assetType').value||group(t.s)===$('assetType').value)&&(!$('ticker').value||t.s===$('ticker').value)):current()).filter(t=>!$('side').value||t.side===$('side').value);
  if(asc)filtered.reverse();
  const n=filtered.length;
@@ -1096,9 +1233,9 @@ function table(){
  $('status').textContent=n?(off+1)+'–'+Math.min(off+size,n)+' of '+n+' orders':'';
  $('prev').disabled=!page;$('next').disabled=off+size>=n;$('export').disabled=!n;
 }
-$('rows').onclick=e=>{
+$('pnlRows').onclick=$('rows').onclick=e=>{
  const btn=e.target.closest('button');if(!btn)return;
- if(btn.dataset.focus){select([btn.dataset.focus]);section(false)}
+ if(btn.dataset.focus){select([btn.dataset.focus]);section('charts')}
  else details([filtered[btn.dataset.order]]);
 };
 $('prev').onclick=()=>{page--;table()};$('next').onclick=()=>{page++;table()};
@@ -1110,7 +1247,7 @@ $('export').onclick=()=>{
  const link=document.createElement('a');link.download='Trades_'+a+'_'+b+'.csv';link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 let resizing;
-window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(!log&&selected.length){syncNavigator();buildPlots()}},80)});
+window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(activeTab==='charts'&&selected.length){syncNavigator();buildPlots()}},80)});
 const viewKey='tradelens.view.v1';
 let lastSavedView;
 function saveView(){
@@ -1190,9 +1327,11 @@ $('import').onclick=()=>$('importer').showModal();
 $('browse').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)ingest(files)};
 function loadExchangeRates(retry=false){
- const request=tradeFx.load(T,retry);
+ const currencies=summaryCurrencies();
+ const latest=activeTab==='tradesSummary'&&currencies.length>1?currencies.map(currency=>({currency,date:today})):[];
+ const request=tradeFx.load(latest.length?T.concat(latest):T,retry);
  if(!request)return;
- request.then(()=>{items();table()});
+ request.then(()=>{activity=tradeActivity();items();table()});
 }
 function updateLibrary(){
  const latest=b===end;

@@ -83,10 +83,15 @@ const tradeFx = (() => {
     if (rate && Date.parse(date) - Date.parse(rate[0]) <= 7 * day) return rate[1];
   }
 
+  function usdRate(currency, date) {
+    if (currency === 'USD') return '1';
+    if (date > new Date().toISOString().slice(0, 10)) return null;
+    return rateFor(period(currency, date.slice(0, 4)), date) ?? null;
+  }
+
   function usdValue({currency, date, value}) {
     if (currency === 'USD' || Number(value) === 0) return value;
-    if (date > new Date().toISOString().slice(0, 10)) return null;
-    const rate = rateFor(period(currency, date.slice(0, 4)), date);
+    const rate = usdRate(currency, date);
     if (!rate) return null;
     const places = (value.split('.')[1]?.length ?? 0) + (rate.split('.')[1]?.length ?? 0);
     const product = BigInt(value.replace('.', '')) * BigInt(rate.replace('.', ''));
@@ -94,5 +99,5 @@ const tradeFx = (() => {
     return places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits;
   }
 
-  return {load, usdValue, get loading() { return workers > 0; }};
+  return {load, usdRate, usdValue, get loading() { return workers > 0; }};
 })();
