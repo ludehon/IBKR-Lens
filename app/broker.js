@@ -166,7 +166,12 @@ const broker = (() => {
 
   function merge(db, {orders, info}) {
     const existing = new Map();
-    for (const trade of db.orders) existing.set(key(trade), (existing.get(key(trade)) || 0) + 1);
+    // Match repeated identical executions one-to-one, in their original order.
+    for (let i = db.orders.length - 1; i >= 0; i--) {
+      const trade = db.orders[i], id = key(trade);
+      if (!existing.has(id)) existing.set(id, []);
+      existing.get(id).push(trade);
+    }
     const adds = [], fresh = {};
     for (const t of orders) {
       const meta = info[t.s] || {};
@@ -175,9 +180,11 @@ const broker = (() => {
       else if (asset.currency !== t.currency || (asset.isin && meta.isin && asset.isin !== meta.isin)) {
         throw Error('Conflicting listing for ' + t.s + '. Report skipped.');
       }
-      const id = key(t);
-      if (existing.get(id)) existing.set(id, existing.get(id) - 1);
-      else adds.push(t);
+      const match = existing.get(key(t))?.pop();
+      if (!match) adds.push(t);
+      else if (match.sources || t.sources) {
+        match.sources = [...new Set([...(match.sources || ['legacy']), ...(t.sources || ['legacy'])])];
+      }
     }
     Object.assign(db.assets, fresh);
     db.orders = db.orders.concat(adds).sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
@@ -288,6 +295,8 @@ const broker = (() => {
   async function readPDF(file, salt) {
     const data = new Uint8Array(await file.arrayBuffer());
     if (String.fromCharCode(...data.slice(0,5)) !== '%PDF-') throw Error('This file is not a PDF.');
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     const task = pdfjsLib.getDocument({data, isEvalSupported: false, useWorkerFetch: false, verbosity: 0});
     const lines = [];
     try {
@@ -305,7 +314,7 @@ const broker = (() => {
     } finally {
       await task.destroy();
     }
-    return parse(lines, salt);
+    return {id, ...await parse(lines, salt)};
   }
   return {readPDF, merge, instrumentPositions, averageEntries, validDate, stockSymbol, timePattern, contract, addAmounts: add};
 })();

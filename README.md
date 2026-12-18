@@ -4,6 +4,12 @@ TradeLens runs in the browser. Open `app/index.html` or double-click `Start Trad
 
 On first use, drag your existing `TradeLens/library.json` onto the page or select **Browse files** to open it. For a new library, drop one or more English IBKR Trade Confirmation PDFs onto the page. TradeLens accepts selectable text, up to 35 MB and 600 pages per file. You can also drop files directly onto the dashboard. Open a library separately from PDF reports.
 
+## Manage imported PDFs
+
+Choose **Import PDF** to see the reports in use. The badge counts distinct PDFs. Each entry shows its filename, import time, trade dates and order count. Importing the same file under another name keeps the original entry. Overlapping reports share matching orders, which count only once in the dashboard.
+
+Choose **Remove** to preview how many orders will disappear, then confirm. Orders shared with another report stay in the library. TradeLens leaves the original file on disk. Backups include report filenames and order links. Older libraries lack those links, so their orders stay separate from PDF removal even if you import a matching report.
+
 ## Automatic daily prices
 
 Drop your PDFs into TradeLens. After importing the reports, TradeLens automatically requests daily prices, candles and market volume for the library. **Refresh prices** requests dates after each instrument's latest saved close. Instruments without saved prices get their full history for the library's date range. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.

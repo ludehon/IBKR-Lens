@@ -131,6 +131,15 @@ body.summarizing :is(aside,#market,#choose,#history,#dates){display:none!importa
 body.log #history{margin:0}
 body.log :is(aside,#market,#choose),body:not(.log) #ticker,.mobile,[hidden]{display:none!important}
 dialog{max-width:min(500px,94vw);max-height:88dvh;overflow:auto;color:inherit;padding:26px;width:100%;line-height:1.5}
+#importer{max-width:min(860px,94vw);padding:clamp(16px,3vw,26px)}
+#pdfCount{border-radius:12px;padding:1px 6px;background:#ffffff35;font-size:12px}
+#reports{max-height:32dvh;overflow:auto;margin-bottom:16px}
+.reportRow{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.reportRow div{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:4px 12px}
+.reportRow strong{width:100%}
+.reportRow small{color:var(--gray);white-space:normal}
+.reportRow button{color:var(--red);font-size:13px;padding:8px 4px}
+.reportRow button:hover{text-decoration:underline}
 dialog::backdrop{background:#14203955;backdrop-filter:blur(3px)}
 dialog p{font-size:14px;color:#55637e}
 dialog h3{margin:22px 0 6px;font-size:15px}

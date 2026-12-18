@@ -54,7 +54,36 @@ const library = (() => {
     const report = await broker.readPDF(file, salt);
     return change(db => {
       if (db.salt !== salt) throw Error('Library changed in another tab. Reload and retry.');
+      db.reports ??= {};
+      const {id, orders} = report;
+      if (db.reports[id]) return {added: 0, duplicates: orders.length, symbols: [], name: db.reports[id].name};
+      for (const order of orders) order.sources = [id];
+      db.reports[id] = {name: file.name, imported: Date.now()};
       return broker.merge(db, report);
+    });
+  }
+
+  function removePDF(id, expectedRemoved) {
+    const salt = current.salt;
+    return change(db => {
+      if (db.salt !== salt || !Object.hasOwn(db.reports || {}, id)) {
+        throw Error('Library changed in another tab. Reload and retry.');
+      }
+      const total = db.orders.length, affected = new Set();
+      db.orders = db.orders.filter(order => {
+        if (!order.sources?.includes(id)) return true;
+        order.sources = order.sources.filter(source => source !== id);
+        if (order.sources.length) return true;
+        affected.add(order.s);
+        return false;
+      });
+      const removed = total - db.orders.length;
+      if (removed !== expectedRemoved) throw Error('Order counts changed. Reload and retry.');
+      for (const order of db.orders) affected.delete(order.s);
+      for (const symbol of affected) delete db.assets[symbol];
+      delete db.reports[id];
+      if (!db.orders.length) delete db.checked;
+      return {removed};
     });
   }
 
@@ -88,11 +117,28 @@ const library = (() => {
         valid(t[k], /^\d+(?:\.\d+)?$/) && Number.isFinite(Number(t[k]))) && t.q > 0 && t.p > 0;
   }
 
+  function validReports({reports = {}, orders}) {
+    if (!record(reports) || !Object.entries(reports).every(([id, report]) =>
+      /^[a-f0-9]{64}$/.test(id) && record(report) && typeof report.name === 'string' &&
+      Number.isFinite(report.imported))) return false;
+    const unused = new Set(Object.keys(reports));
+    for (const {sources} of orders) {
+      if (sources === undefined) continue;
+      if (!Array.isArray(sources) || !sources.length || new Set(sources).size !== sources.length) return false;
+      for (const id of sources) {
+        if (id === 'legacy') continue;
+        if (typeof id !== 'string' || !Object.hasOwn(reports, id)) return false;
+        unused.delete(id);
+      }
+    }
+    return !unused.size;
+  }
+
   function checkBackup(backup) {
     if (!valid(backup?.salt, /^[a-f0-9]{32,64}$/) || !record(backup.assets) ||
         !Object.entries(backup.assets).every(([s, asset]) => validAsset(s, asset)) ||
         !Array.isArray(backup.orders) || !backup.orders.every(t => validOrder(t, backup.assets)) ||
-        (backup.checked && !Number.isFinite(Date.parse(backup.checked)))) {
+        !validReports(backup) || (backup.checked && !Number.isFinite(Date.parse(backup.checked)))) {
       throw Error('Choose a valid TradeLens library.json or backup.');
     }
   }
@@ -105,6 +151,7 @@ const library = (() => {
         throw Error('This backup uses different account identifiers. Open it in an empty browser profile to avoid duplicate trades.');
       }
       db.salt = backup.salt;
+      db.reports = {...backup.reports, ...db.reports};
       const result = broker.merge(db, {orders: backup.orders, info: backup.assets});
       for (const [s, asset] of Object.entries(backup.assets)) {
         const existing = db.assets[s];
@@ -127,5 +174,5 @@ const library = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  return {open, change, importPDF, restore, checkBackup, download, get data() { return current; }, get persistent() { return !!connection; }};
+  return {open, change, importPDF, removePDF, restore, checkBackup, download, get data() { return current; }, get persistent() { return !!connection; }};
 })();

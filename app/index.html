@@ -9,7 +9,7 @@
 <header><div class="top">
 <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#435beb"/><path d="M8 24v-6m7 9V12m7 10V9m6 8v-6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></svg>TradeLens</div>
 <nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Trade summary</button></nav>
-<div class="end"><button id="dates" class="box"></button><button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF</button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
+<div class="end"><button id="dates" class="box"></button><button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF<span id="pdfCount" hidden></span></button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
 </div></header>
 <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
 <div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Trade Confirmation PDFs or one TradeLens library (.json)</span></div></div>
@@ -18,7 +18,10 @@
 <p>Choose one or more English IBKR <strong>Trade Confirmation Reports</strong> with selectable text. Activity statements and scans aren’t supported.</p>
 <button id="browse"><i data-i="upload"></i><strong>Drop PDFs here or browse</strong><span>Up to 35 MB each</span></button>
 <p>TradeLens skips duplicate orders and refreshes daily prices automatically.</p>
-<div class="caption">PDFs stay in this browser. <span class="priceSource"></span> LogoAPI.sh receives public tickers or issuer domains for logo lookups.</div></dialog>
+<h3 id="reportsTitle">PDFs in use</h3>
+<div id="reports" aria-labelledby="reportsTitle"></div>
+<p id="legacyOrders" hidden></p>
+<div class="caption">Only filenames and parsed data are saved locally and included in backups. <span class="priceSource"></span> LogoAPI.sh receives public tickers or issuer domains for logo lookups.</div></dialog>
 <dialog id="prices"><div class="row"><h2>Import price files</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
 <p>Load price history for all matching instruments from a TradeLens <strong>library.json</strong> or backup. Your trades stay as they are.</p>
 <button class="primary" id="browseSavedPrices">Load saved prices</button>

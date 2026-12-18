@@ -147,8 +147,13 @@ function hydrate(){
  end=[today,T[0]?.date||today].sort().at(-1);
  document.body.classList.toggle('starting',!T.length);
  for(const id of ['from','to']){$(id).min=start;$(id).max=end}
+ symbols.length=0;
+ const count=Object.keys(library.data.reports||{}).length;
+ $('pdfCount').hidden=!count;
+ $('pdfCount').textContent=count;
+ $('import').title='Import or manage PDFs · '+count+' in use';
  for(const [s,x] of Object.entries(D)){
-  if(!symbols.includes(s))symbols.push(s);
+  symbols.push(s);
   if(!names[s])names[s]=isOption(s)?'Expires '+when(x.expiry,true):escapeText(x.name||x.symbol||x.currency);
  }
  $('count').textContent=symbols.length;
@@ -156,7 +161,7 @@ function hydrate(){
  $('checked').textContent=checked?'Last refresh · '+new Date(checked).toLocaleString()+'.':'No refresh recorded.';
  const tick=$('ticker').value;
  $('ticker').innerHTML='<option value="">All symbols</option>'+symbols.map(s=>'<option>'+s+'</option>').join('');
- $('ticker').value=tick;
+ $('ticker').value=symbols.includes(tick)?tick:'';
  $('links').innerHTML=symbols.map(s=>{
    let x=D[s],d=Object.keys(x.prices).at(-1);
    return x.symbol?`<a href="https://finance.yahoo.com/quote/${x.symbol}/history/" target="_blank" rel="noreferrer">${x.symbol} · ${d?when(d,true):'No prices'} ↗</a>`:'<span>'+s+' · No listing</span>'
@@ -1356,7 +1361,56 @@ $('startFiles').onchange=event=>{
  event.target.value='';
  openFiles(files);
 };
-$('import').onclick=()=>$('importer').showModal();
+const orderCount=n=>n+' order'+(n===1?'':'s');
+function listReports(){
+ const reports=new Map(Object.entries(library.data.reports||{}).map(([id,meta])=>
+  [id,{...meta,id,total:0,unique:0}]));
+ let legacy=0;
+ for(const order of T){
+  for(const id of order.sources||['legacy']){
+   if(id==='legacy'){legacy++;continue}
+   const report=reports.get(id);
+   report.total++;
+   if(order.sources.length===1)report.unique++;
+   report.last??=order.date;
+   report.first=order.date;
+  }
+ }
+ const list=$('reports');
+ list.replaceChildren();
+ $('reportsTitle').textContent='PDFs in use ('+reports.size+')';
+ $('legacyOrders').hidden=!legacy;
+ $('legacyOrders').textContent='Older library · '+orderCount(legacy)+' without a saved PDF name. Removing PDFs keeps these orders.';
+ for(const report of [...reports.values()].sort((a,b)=>b.imported-a.imported)){
+  const {name,total,unique,first,last,imported}=report;
+  const row=document.createElement('div');
+  row.className='reportRow';
+  const dates=first===last?first:first+' – '+last;
+  row.innerHTML=`<div><strong>${escapeText(name)}</strong>
+   <small>${orderCount(total)}${total>unique?' · '+(total-unique)+' shared':''} · ${dates}</small>
+   <small>Imported ${new Date(imported).toLocaleString()}</small></div><button>Remove</button>`;
+  const button=row.querySelector('button');
+  button.setAttribute('aria-label','Remove '+name);
+  button.onclick=()=>removeReport(report);
+  list.append(row);
+ }
+}
+async function removeReport(report){
+ const {id,name,unique,total}=report;
+ const shared=total-unique;
+ if(busy||!confirm('Remove “'+name+'” from TradeLens?\n\n'+orderCount(unique)+' will be removed.'+
+  (shared?' '+orderCount(shared)+' will remain in the library.':'')+' The original PDF will stay on disk.'))return;
+ working(true);
+ try{
+  await library.removePDF(id,unique);
+  updateLibrary();
+  if(T.length)listReports();
+  else $('importer').close();
+  notice('Removed '+name+' · '+orderCount(unique)+' removed.');
+ }catch(error){$('importer').close();notice(error.message,true)}
+ finally{working(false)}
+}
+$('import').onclick=()=>{listReports();$('importer').showModal()};
 $('browse').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)ingest(files)};
 function loadExchangeRates(retry=false){
@@ -1371,7 +1425,15 @@ function updateLibrary(){
  ({assets:D,orders:T,checked}=library.data);
  today=localDate();
  hydrate();
+ if(selected.some(s=>!D[s])){
+  selected=selected.filter(s=>D[s]);
+  if(!selected.length)selected=symbols.slice(0,1);
+ }
  if(latest)b=end;
+ if(a<start||a>end||b>end||b<start){
+  a=start;b=end;range='All';
+  if(fit.checked)beforeFit={a,b,range,atEnd:true};
+ }
  loadExchangeRates();
  items();render();
 }
@@ -1480,7 +1542,7 @@ async function ingest(files){
  if(busy||!files.length)return;
  prepareImport();
  working(true);
- const issues=[],addedSymbols=new Set();
+ const issues=[],addedSymbols=new Set(),reports=[];
  let added=0,duplicates=0,ok=0;
  try{
   for(const [i,file] of files.entries()){
@@ -1488,13 +1550,16 @@ async function ingest(files){
    if(file.size>35*1024*1024||!file.name.toLowerCase().endsWith('.pdf')){issues.push(file.name+' · Choose a PDF up to 35 MB.');continue}
    try{
     const reply=await library.importPDF(file);
+    reports.push(reply.name?file.name+' (already in use as '+reply.name+')':file.name);
     ok++;added+=reply.added;duplicates+=reply.duplicates;
     reply.symbols.forEach(s=>addedSymbols.add(s));
     updateLibrary();
    }catch(e){issues.push(file.name+' · '+e.message)}
   }
   if(added)showImported([...addedSymbols]);
-  const msg=(ok?added+' new order'+(added===1?'':'s')+' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped. ':'')+(issues.length?issues.join(' ')+' ':'');
+  const names=reports.slice(0,3).join(', ')+(ok>3?' and '+(ok-3)+' more':'');
+  const summary=ok?`In use · ${names} · ${added} new order${added===1?'':'s'} · ${duplicates} duplicate${duplicates===1?'':'s'} skipped. `:'';
+  const msg=summary+(issues.length?issues.join(' ')+' ':'');
   if(ok)await refreshPrices(msg,issues.length>0,{fullHistory:true});
   else notice(msg,true);
  }finally{working(false)}
