@@ -347,21 +347,31 @@ body:not(.log) #assetType{display:none}
 @media(min-width:801px) and (max-width:1000px){#dates svg{display:none}.top{gap:12px}.end{gap:4px}}
 @media(max-width:590px){#theme{width:25px}#import svg{display:none}}
 :root.dark{
- color-scheme:dark;--wash:#000000;--surface:#101010;--raised:#232323;--line:#2c2c2c;--ink:#f5f5f5;--gray:#b4b4b4;--blue:#ffffff;--pale:#252525;--green:#57ddb3;--red:#ff8396;--accent:#536fe8
+ color-scheme:dark;
+ --wash:#0e1014;--surface:#191c22;--raised:#292e37;--line:#383e49;
+ --ink:#f6f7fa;--gray:#c8ced9;--blue:#ffffff;--pale:#293650;
+ --green:#64e4bd;--red:#ff91a2;--accent:#4b63d8
 }
 .dark :is(header,.card,dialog){background:var(--surface)}
-.dark :is(.box,select,.search,input[type=date]){background-color:#161616;border-color:#383838;color:#e1e1e1}
+.dark :is(.box,select,.search,input[type=date]){background-color:#22262e;border-color:#515967;color:var(--ink)}
+.dark input::placeholder{color:#b6bfce;opacity:1}
+.dark .search:focus-within{border-color:#94afff}
 .dark :is(.box:hover,select:hover,.asset:hover,tbody tr:hover){background-color:var(--raised)}
-.dark :is(.seg,th){background:#050505}
-.dark :is(.seg button,.ranges button,th,dialog p,.foot,.yearMark span,.rangeCaption,.fitLabel,.effect,#context,.legend small){color:var(--gray)}
-.dark .seg .active{color:#ffffff;background:#323232}
+.dark .seg{background:var(--wash)}
+.dark th{background:#22262e}
+.dark :is(.asset em,.caption,.asof,.rangeCaption,.yearMark span,td time,.holdPlot text){font-weight:500}
+@media(min-width:801px){
+ .dark :is(.asset em,.asof,th,td time,.categories button){font-size:13px}
+}
+.dark :is(.seg button,.ranges button,th,dialog p,.foot,.yearMark span,.rangeCaption,.fitLabel,.effect,.legend small),.dark #context{color:var(--gray)}
+.dark .seg button.active,.dark .ranges button.active{background:#364970;color:white;box-shadow:inset 0 0 0 1px #6882b8}
 .dark :is(.ranges .active,.fitLabel:has(:checked),.seg button:hover,.ranges button:hover){color:var(--blue)}
-.dark :is(.asset[data-selected=true],.notice>div,#browse,#drop div){background:var(--pale);border-color:#494949;color:#eeeeee}
-.dark :is(.check,.toggles b){border-color:#595959}
-.dark .toggles b{background:#474747}
+.dark :is(.asset[data-selected=true],.notice>div,#browse,#drop div){background:var(--pale);border-color:#6681b9;color:var(--ink)}
+.dark :is(.check,.toggles b){border-color:#838fa2}
+.dark .toggles b{background:#626d80}
 .dark :is(.primary,#done,.compareAsset[aria-checked=true] .check,.toggles [aria-checked=true] b){background:var(--accent);border-color:var(--accent)}
 .dark #done{box-shadow:0 0 0 10px var(--surface)}
-.dark :is(small,.count,.chip,#links a){background:var(--raised);color:#d5d5d5}
+.dark :is(small,.count,.chip,#links a){background:var(--raised);color:var(--ink)}
 .dark .legend small{background:transparent}
 .dark :is(.up,.BUY){background:#133d39;color:var(--green)}
 .dark :is(.down,.SELL){background:#482634;color:var(--red)}
@@ -372,33 +382,31 @@ body:not(.log) #assetType{display:none}
 .dark #optKey{color:#c6a4ff}
 .dark #optKey i{background:#b18bf9}
 .dark .notice .warn{background:#43351e;color:#ffe1a6;border-color:#806239}
-.dark .tip{background:#1c1c1c;box-shadow:0 0 0 1px #484848,0 6px 24px #0006}
+.dark .tip{background:#232831;box-shadow:0 0 0 1px #596274,0 6px 24px #0006}
 .dark dialog::backdrop{background:#000000bb}
-.dark #rail{background:#1e1e1e}
-.dark #rail:before,.dark #rail:after{background:#090909aa}
-.dark #brush{background:#ffffff12;border-color:#777777}
-.dark .canvas text:not(.last):not(.sideText){fill:#a8a8a8}
-.dark .canvas text.yearLabel{fill:#dcdcdc}
+.dark #rail{background:var(--raised)}
+.dark #rail:before,.dark #rail:after{background:#0e101466}
+.dark #brush{background:#87a8ff22;border-color:#829cda}
+.dark .canvas text:not(.last):not(.sideText){fill:var(--gray);font-weight:500}
+.dark .canvas text.yearLabel{fill:var(--ink)}
 .dark .canvas .last{fill:#080808}
-.dark .canvas line[stroke="#e0e5ef"],.dark .canvas line[stroke="#e1e6f0"]{stroke:#303030}
-.dark .canvas line[stroke="#a9b8de"],.dark .canvas line[stroke="#b8c2d6"]{stroke:#555555}
+.dark .canvas line[stroke="#e0e5ef"],.dark .canvas line[stroke="#e1e6f0"]{stroke:#424955}
+.dark .canvas line[stroke="#a9b8de"],.dark .canvas line[stroke="#b8c2d6"]{stroke:#687487}
 .dark .canvas rect[fill="#c6d3f5"]{fill:#525252}
 .dark :is(.outer,.stem path:first-child,.execution,.canvas circle)[stroke="white"]{stroke:var(--surface)}
 .dark .optionPin rect.outer{fill:#392b56;stroke:#bf9cff}
 .dark .canvas .sideText.optionText{fill:#ecdcff}
 .dark .optionAnchor,.dark .optionPin ~ .optionAnchor{fill:#be9aff}
 .dark .canvas :is(.linked,.pin:hover,.pin:focus-visible) :is(.outer,.execution){stroke:#ffffff}
-.dark .seg button.active,.dark .ranges button.active,.dark label.fitLabel:has(:checked){color:#ffffff}
 .dark #key .legend small{background:transparent}
 .dark #theme:hover{color:#ffffff}
 
-.dark header{background:#080808}
 .dark .canvas stop:first-child{stop-opacity:.075}
-.dark .tip :is(.contractText,.tipVolume,.ohlc),.dark .tip .quoteLine span:last-child:not(.assetBadge){color:#d5d5d5}
+.dark .tip :is(.contractText,.tipVolume,.ohlc),.dark .tip .quoteLine span:last-child:not(.assetBadge){color:var(--ink)}
 .dark .fitLabel input{accent-color:var(--accent)}
 .dark .yearMark{border-color:#858585}
-.dark .grip{background:#595959}
-.dark .grip:hover,.dark .grip:focus-visible{background:#777}
+.dark .grip{background:#50679b}
+.dark .grip:hover,.dark .grip:focus-visible{background:#627ebc}
 
 @media(max-width:800px){:root{--page-gutter:10px}}
 .foot .toggles{flex-wrap:wrap}
