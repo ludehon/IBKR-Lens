@@ -611,12 +611,19 @@ function details(ts){
 }
 function buildPlots(){
  const groups=mode==='Separate'?selected.map(s=>[s]):[selected];
- $('plots').innerHTML=groups.map(([s])=>{
-  const p=closes(s),l=p.at(-1);
+ const plots=groups.map(plotData);
+ const rightPadding=Math.max(0,...plots.flatMap(({entryTags})=>entryTags.map(tag=>tag.width+10)));
+ const sharedDays=candles&&plots.length>1?[...new Set(plots.flatMap(plot=>plot.days))].sort():null;
+ $('plots').innerHTML=plots.map(({series:[{s,ps:p}]})=>{
+  const l=p.at(-1);
   const title=mode==='Separate'?`<div class="quote">${logo(s)}<strong>${s}</strong>${l?closePrice(s,l[1])+delta(change(p[0][1],l[1]))+'<span>'+when(l[0])+'</span>':''}</div>`:'';
   return `<div class="${title?'stack':''}">${title}<div class="canvas"></div></div>`
  }).join('');
- document.querySelectorAll('.canvas').forEach((el,i)=>draw(el,groups[i],i))
+ const syncGuide=(source,date)=>{
+  guides.forEach((showGuide,i)=>{if(i!==source)showGuide?.(date)});
+ };
+ const guides=Array.from($('plots').querySelectorAll('.canvas'),(el,i)=>
+  draw(el,plots[i],i,rightPadding,sharedDays,syncGuide));
 }
 // Short cubic handles soften turns without overshooting either daily close.
 function closePath(points){
@@ -656,7 +663,29 @@ function priceTicks(min,max,count,logarithmic){
  for(let k=Math.ceil(first/step);k<=Math.floor(last/step);k++)ticks.push(k*step);
  return ticks;
 }
-function draw(el,syms,id){
+function plotData(syms){
+ const S=syms[0],one=syms.length===1,pct=mode==='% Change';
+ const series=syms.map(s=>({s,ps:closes(s)})),basePrices=Object.fromEntries(series.map(({s,ps})=>[s,ps[0]?.[1]]));
+ const num=(s,p)=>pct?change(basePrices[s],p):+p;
+ const entries=one&&(!pct||basePrices[S])?averageEntries.get(S)??[]:[];
+ const entryTags=entries.map(({side,price})=>{
+  const name=entries.length>1?'AVG '+side.toUpperCase():'AVG';
+  const value=money(S,price,1);
+  return {name,value,ordinate:num(S,price),width:Math.ceil(7.3*Math.max(name.length,value.length)+10),height:28,
+   color:darkMode()?'#bac5da':'#53637f',title:`Average entry price · ${side} · ${value} · Full trade history`};
+ });
+ // Overlay copies retain the premium in t.p. Only their plotted ordinate uses the underlying close.
+ const trades=marks||tradeVolume?current().flatMap(t=>{
+  if(syms.includes(t.s)&&(!pct||basePrices[t.s]))return [t];
+  const root=onUnderlying(t,syms);
+  return root&&D[root].prices[t.date]?[{...t,under:root}]:[];
+ }):[];
+ // Keep an execution date even if its quote is missing.
+ const days=[...new Set([...series.flatMap(({ps})=>ps.map(([d])=>d)),...trades.map(t=>t.date)])].sort();
+ return {syms,series,pct,num,entryTags,trades,days};
+}
+function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
+ const {syms,series,pct,num,entryTags,trades}=plot;
  if(syms.length>1&&marks){
   const count=current().length;
   // Quantity labels need extra rows in narrow comparison charts.
@@ -668,26 +697,11 @@ function draw(el,syms,id){
  }
  const W=el.clientWidth,H=el.clientHeight;
  if(W<100)return;
- const S=syms[0],one=syms.length===1,pct=mode==='% Change',showVol=vol&&one,small=W<540;
+ const S=syms[0],one=syms.length===1,showVol=vol&&one,small=W<540;
  const l=12,top=18,base=H-35;
  const A=day(a),B=day(b);
 
- const series=syms.map(s=>({s,ps:closes(s)})),basePrices=Object.fromEntries(series.map(({s,ps})=>[s,ps[0]?.[1]]));
- const num=(s,p)=>pct?change(basePrices[s],p):+p;
- const entries=one&&(!pct||basePrices[S])?averageEntries.get(S)??[]:[];
- const entryTags=entries.map(({side,price})=>{
-  const name=entries.length>1?`AVG ${side.toUpperCase()}`:'AVG';
-  const value=money(S,price,1);
-  return {name,value,ordinate:num(S,price),width:Math.ceil(7.3*Math.max(name.length,value.length)+10),height:28,
-   color:darkMode()?'#bac5da':'#53637f',title:`Average entry price · ${side} · ${value} · Full trade history`};
- });
- const r=W-Math.max(small?61:74,...entryTags.map(tag=>tag.width+10));
- // Overlay copies retain the premium in t.p. Only their plotted ordinate uses the underlying close.
- const trades=marks||tradeVolume?current().flatMap(t=>{
-  if(syms.includes(t.s)&&(!pct||basePrices[t.s]))return [t];
-  const root=onUnderlying(t,syms);
-  return root&&D[root].prices[t.date]?[{...t,under:root}]:[];
- }):[];
+ const r=W-Math.max(small?61:74,rightPadding);
  const orders=marks?trades:[];
  // Keep contracts and shares separate, including option overlays.
  const byDay=new Map();
@@ -709,8 +723,8 @@ function draw(el,syms,id){
    (t.under?g.under===t.under&&D[t.s].right===D[g.s].right:g.s===t.s&&!g.under));
   if(g)g.ts.push(t);else groups.push({...t,ts:[t]});
  }
- // One slot per observed session. Keep an execution date even if its quote is missing.
- const days=Array.from(new Set([...series.flatMap(v=>v.ps.map(([d])=>d)),...trades.map(t=>t.date)])).sort();
+ // Candle comparisons share one slot per session across all securities.
+ const days=sharedDays??plot.days;
  const useBars=candles&&one&&days.length>0;
  const sessions=new Map(days.map((date,i)=>[date,i]));
  const pitch=(r-l)/Math.max(1,days.length);
@@ -1027,13 +1041,17 @@ function draw(el,syms,id){
   active=index;
   if(index!==-1)el.querySelectorAll('[data-pin="'+index+'"]').forEach(e=>e.classList.add('linked'));
  }
- function hide(){tip.style.display='none';cross.innerHTML='';highlight(-1)}
+ const guideLine=px=>line(px,top,px,base,'#8595b0',1,'4 3');
+ function hide(){
+  tip.style.display='none';cross.innerHTML='';highlight(-1);
+  syncGuide(id);
+ }
  function show(d,focus,volumeOnly=false){
   const px=x(d),dayTrades=focus?focus.ts:trades.filter(t=>t.date===d);
   const tr=volumeOnly||!marks?[]:dayTrades;
   const index=focus?groups.indexOf(focus):-1;
   highlight(index);
-  let html='<strong>'+when(d,true)+'</strong>',guide=line(px,top,px,base,'#8595b0',1,'4 3');
+  let html='<strong>'+when(d,true)+'</strong>',guide=guideLine(px);
   const visible=volumeOnly?[]:syms.filter(s=>(!focus||s===(focus.under||focus.s))&&(D[s].prices[d]||tr.some(t=>t.s===s)));
   const dense=visible.length>5;
   html+='<div class="'+(dense?'dense':'')+(dense&&W>620?' quoteGrid':'')+'">';
@@ -1114,6 +1132,7 @@ function draw(el,syms,id){
    if(score<best){best=score;leftPx=u;topPx=v}
   }
   tip.style.left=leftPx+'px';tip.style.top=topPx+'px';
+  syncGuide(id,d);
  }
 
  function hover(e){
@@ -1136,6 +1155,10 @@ function draw(el,syms,id){
   p.onfocus=()=>show(g.date,g);p.onblur=hide;
   p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();p.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}
  });
+ return date=>{
+  tip.style.display='none';highlight(-1);
+  cross.innerHTML=date?guideLine(x(date)):'';
+ };
 }
 let holdRequest=0,holdPoints;
 $('holdIndex').onchange=()=>renderHold();
