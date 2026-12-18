@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "TradeLens",
+  "version": "1.0.0",
+  "description": "Explore local IBKR reports with daily prices from Yahoo Finance.",
+  "action": { "default_title": "Open TradeLens" },
+  "background": { "service_worker": "open.js", "scripts": ["open.js"] },
+  "host_permissions": [
+    "https://query1.finance.yahoo.com/*",
+    "https://query2.finance.yahoo.com/*"
+  ]
+}

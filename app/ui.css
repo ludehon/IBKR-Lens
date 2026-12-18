@@ -125,6 +125,12 @@ dialog a,.chip{font-size:12px;text-decoration:none}
 #links,.chips{display:flex;flex-wrap:wrap;gap:6px}
 #links a,.chip{padding:5px 8px;color:#415275;background:#f3f5fa;border-radius:6px}
 #links a:hover{text-decoration:underline}
+#quoteLinks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+#quoteLinks a{color:var(--blue);text-decoration:underline;padding:4px}
+#prices details{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+#prices summary{cursor:pointer;font-weight:550}
+#prices .primary:hover{color:white;background:#2c46c9}
+#source .actions{flex-wrap:wrap}
 .primary,#done{background:var(--blue);color:white;padding:10px 14px;border-radius:8px}
 #error{color:var(--red)}
 .chip i,.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
@@ -186,6 +192,20 @@ body:not(.log) #assetType{display:none}
 #drop svg,#browse svg{height:30px;width:30px}
 #drop span,#browse span{font-size:13px;color:var(--gray);font-weight:400}
 #browse:hover{border-color:var(--blue)}
+#welcome,.starting :is(nav,#dates,#refresh,#import,#panel,#content){display:none}
+.starting .top{height:68px;padding-block:0}
+.starting .end{width:auto;padding:0}
+.starting main{display:grid;grid-template-columns:1fr;min-height:calc(100dvh - 69px);place-items:center}
+.starting #welcome{display:block;width:min(100%,580px);min-width:0}
+#firstImport{width:100%;padding:clamp(36px,8vh,80px) 20px;flex-direction:column;gap:14px;white-space:normal;
+ background:var(--surface,white);border:2px dashed #9baaf3;border-radius:20px;color:var(--ink)}
+#firstImport i{background:var(--pale);color:var(--blue);padding:16px;border-radius:18px;margin-bottom:6px}
+#firstImport svg{width:30px;height:30px}
+#firstImport strong{font-size:clamp(20px,4vw,25px);letter-spacing:-.6px}
+#firstImport span:not(.primary){font-size:14px;font-weight:400;line-height:1.6;color:var(--gray)}
+#firstImport .primary{margin-top:10px;padding:12px 22px}
+#firstImport:hover,.dragging #firstImport{background:var(--pale);border-color:var(--blue)}
+.dragging #firstImport{border-style:solid}
 .notice{margin:16px 0 -8px}
 .notice>div{border:1px solid #d6defd;border-radius:10px;background:#edf2ff;padding:11px 15px;color:#344a9b;display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .notice .warn{background:#fffaea;border-color:#efdfb1;color:#815309}

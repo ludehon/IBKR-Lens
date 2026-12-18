@@ -1,30 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TradeLens · Trade explorer</title>
-<script>
-const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
-let themeChoice;
-try{themeChoice=localStorage.getItem('tradelens.theme')}catch{}
-document.documentElement.classList.toggle('dark',themeChoice?themeChoice==='dark':systemTheme.matches);
-</script>
-<style>/*STYLE*/</style></head>
-<body>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://proxy.cors.dev; base-uri 'none'; form-action 'none'">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="ui.css"></head>
+<body class="starting">
 <header><div class="top">
 <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#435beb"/><path d="M8 24v-6m7 9V12m7 10V9m6 8v-6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></svg>TradeLens</div>
 <nav><button id="charts" class="active"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button></nav>
 <div class="end"><button id="dates" class="box"></button><button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF</button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
 </div></header>
 <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
-<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop IBKR reports here</strong><span>Trade Confirmation PDFs · Up to 35 MB each</span></div></div>
+<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Trade Confirmation PDFs or one TradeLens library (.json)</span></div></div>
 <div class="notice" hidden><div><span id="notice" role="status"></span><button aria-label="Dismiss" id="dismiss"><i data-i="x"></i></button></div></div>
 <dialog id="importer"><div class="row"><h2>Import trades</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
 <p>Choose one or more English IBKR <strong>Trade Confirmation Reports</strong> with selectable text. Activity statements and scans aren’t supported.</p>
 <button id="browse"><i data-i="upload"></i><strong>Drop PDFs here or browse</strong><span>Up to 35 MB each</span></button>
-<p>Stock, ETF and option orders are merged with your saved trades. Overlapping orders are skipped. Prices refresh automatically.</p>
-<div class="caption">PDFs stay on this Mac. Price lookups send public symbols and a date range to Yahoo Finance. LogoAPI.sh receives public tickers or issuer domains for logo lookups.</div></dialog>
+<p>TradeLens skips duplicate orders and refreshes daily prices automatically.</p>
+<div class="caption">PDFs stay in this browser. <span class="priceSource"></span> LogoAPI.sh receives public tickers or issuer domains for logo lookups.</div></dialog>
+<dialog id="prices"><div class="row"><h2>Import price files</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
+<p>Load price history for all matching instruments from a TradeLens <strong>library.json</strong> or backup. Your trades stay as they are.</p>
+<button class="primary" id="browseSavedPrices">Load saved prices</button>
+<input type="file" id="savedPrices" accept=".json,application/json" hidden>
+<details><summary>Import individual Yahoo price files</summary>
+<p>Open a ticker below and save the Yahoo response as JSON. Choose the saved files together.</p>
+<div id="quoteLinks"></div>
+<button class="box" id="browsePrices">Load price files</button></details></dialog>
+<input type="file" id="priceFiles" accept=".json,application/json" multiple hidden>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
 <main>
+<section id="welcome" aria-label="Import trades">
+<input id="startFiles" type="file" accept=".pdf,application/pdf,.json,application/json" multiple hidden>
+<button id="firstImport" disabled>
+<i data-i="upload"></i>
+<strong>Drag and drop your files here</strong>
+<span>IBKR Trade Confirmation PDFs (up to 35 MB each)<br>or one TradeLens library (.json)</span>
+<span class="primary">Browse files</span>
+</button>
+</section>
 <aside class="card" id="panel">
-<div class="row heading"><h2>Instruments <small id="count">13</small></h2><button class="link" id="clear">Clear</button></div>
+<div class="row heading"><h2>Instruments <small id="count">0</small></h2><button class="link" id="clear">Clear</button></div>
 <label class="search"><i data-i="search"></i><input id="search" autocomplete="off" type="search" placeholder="Search instruments" aria-label="Search instruments"></label>
 <div class="seg categories"><button class="active" data-cat="All">All</button><button data-cat="Stocks">Stocks</button><button data-cat="ETFs">ETFs</button><button data-cat="Options">Options</button></div>
 <div id="items"></div>
@@ -59,17 +75,27 @@ document.documentElement.classList.toggle('dark',themeChoice?themeChoice==='dark
 </section>
 </main>
 <dialog id="source"><div class="row"><h2>Data sources</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
+<h3>Browser library</h3>
+<p id="storage"></p>
+<div class="actions"><button id="backup" class="box">Download backup</button><button id="restore" class="box">Open library</button></div>
 <h3>Instrument logos</h3>
 <p>LogoAPI.sh supplies company and fund logos. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. Ticker initials appear when a logo is unavailable.</p>
 <h3>Trades · Interactive Brokers</h3>
 <p><span id="stats"></span> The ETF filter includes exchange-traded products. The Options filter lists each contract separately. Forex is excluded.</p>
 <p>Each row represents one order at its reported price, including any partial fills. Times are Eastern. Gross value and fees use the statement’s rounded order amounts. The chart uses trade dates. On an underlying chart, purple diamonds mark option orders at the underlying’s closing price on the trade date. Hover or select one for the premium. In a combined comparison, a selected contract uses its own line. On separate charts, orders can appear on both lines and count once in trade history. In line mode, Fit signals anchors markers to the daily close. Switch it off to plot execution prices. Candle markers use the execution price within the daily range and the nearest end of the wick for trades outside it. When daily price data is unavailable, markers use execution prices. Same-day orders on the same side use a quantity-weighted average. A rising sun marks pre-market trades and a crescent moon marks after-hours trades. Both appear when a group includes both sessions. Standard hours apply for US listings (9:30 am–4 pm Eastern) or German .DE listings (9 am–5:30 pm Berlin). Special trading days and early closes are not included. Hover for individual prices and Eastern times. Select a marker to see each order.</p>
 <h3>Daily prices · Yahoo Finance</h3>
+<p class="priceSource"></p>
+<button id="importPrices" class="box">Import price files</button>
 <p>Option prices are premiums per unit. Contract multipliers apply to gross values. Lines connect available daily closing prices in the listing currency. In Candles mode each wick spans the daily low and high. The body spans the opening and closing prices. Green means the close was higher, red means lower, and gray means unchanged. Bars below the chart show daily market volume. Trade volume adds a separate row of bars for your daily purchases (green) and sales (red), scaled to the largest daily quantity for any one instrument in view. Trade bubbles always show the quantity traded. Change is measured from the first available close in the selected range and excludes dividends, fees and currency conversion. It measures the security’s price movement, not your personal return.</p>
 <div id="links"></div>
-<p><span id="checked"></span> Missing prices stay blank. Expired and thinly traded options may have limited coverage.</p><p>Imports are stored locally in TradeLens/library.json. Each account is represented by a salted identifier. Matching account, instrument, currency, timestamp, side, quantity and price are used to recognize overlapping orders. Original PDFs are not saved by the app.</p></dialog>
+<p><span id="checked"></span> Missing prices stay blank. Expired and thinly traded options may have limited coverage.</p><p>Each account is represented by a salted identifier. Matching account, instrument, currency, timestamp, side, quantity and price are used to recognize overlapping orders. Original PDFs are not saved by the app.</p></dialog>
 <dialog id="calendar"><div class="row"><h2>Date range</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
-<form id="dateform"><label>From<input type="date" id="from" min="2026-01-01" max="2026-12-18" required></label><label>Through<input type="date" id="to" min="2026-01-01" max="2026-12-18" required></label><p id="error" role="alert"></p><div class="row"><button id="reset" type="button" class="link">Full report</button><button class="primary">Apply range</button></div></form></dialog>
+<form id="dateform"><label>From<input type="date" id="from" required></label><label>Through<input type="date" id="to" required></label><p id="error" role="alert"></p><div class="row"><button id="reset" type="button" class="link">Full report</button><button class="primary">Apply range</button></div></form></dialog>
 <dialog id="detail"></dialog>
-<script>let [D,T,checked,today]=/*DATA*/;
-/*SCRIPT*/</script></body></html>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="broker.js"></script>
+<script src="library.js"></script>
+<script src="prices.js"></script>
+<script src="ui.js"></script>
+</body></html>

@@ -1,6 +1,42 @@
+(async function startTradeLens(){
 const $=id=>document.getElementById(id);
+const ready=library.open();
+let busy=false,depth=0;
+function clearDrag(){
+ depth=0;
+ document.body.classList.remove('dragging');
+ $('drop').hidden=true;
+}
+window.addEventListener('dragenter',event=>{
+ if(!Array.from(event.dataTransfer.types).includes('Files'))return;
+ event.preventDefault();
+ depth++;
+ if(busy||document.querySelector('dialog[open]'))return;
+ if(document.body.classList.contains('starting'))document.body.classList.add('dragging');
+ else $('drop').hidden=false;
+});
+window.addEventListener('dragover',event=>{
+ if(!Array.from(event.dataTransfer.types).includes('Files'))return;
+ event.preventDefault();
+ event.dataTransfer.dropEffect=busy?'none':'copy';
+});
+window.addEventListener('dragleave',()=>{if(--depth<=0)clearDrag()});
+window.addEventListener('drop',async event=>{
+ event.preventDefault();
+ clearDrag();
+ const files=Array.from(event.dataTransfer.files);
+ await ready;
+ openFiles(files);
+});
+await ready;
+const localDate=()=>new Date().toLocaleDateString('sv-SE');
+let {assets:D,orders:T,checked}=library.data;
+let today=localDate();
+document.addEventListener('load',event=>{
+ if(event.target.matches?.('.logo img'))event.target.hidden=false;
+},true);
 const names={MSFT:'Microsoft',AMZN:'Amazon',GOOG:'Alphabet Class C',NVDA:'NVIDIA',MU:'Micron Technology',PL:'Planet Labs',RKLB:'Rocket Lab',XNAS:'Xtrackers Nasdaq 100',SPYL:'SPDR S&P 500',XEON:'Xtrackers EUR Overnight Rate Swap',IB1T:'iShares Bitcoin ETP'};
-const symbols=Object.keys(names),colors=['#405eef','#ed8a21','#932de6','#078e81','#dd4084','#619126','#986945','#00a6d0','#5242ae','#af591e','#657388'];
+const symbols=[],colors=['#405eef','#ed8a21','#932de6','#078e81','#dd4084','#619126','#986945','#00a6d0','#5242ae','#af591e','#657388'];
 const paths={previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
 const icon=(i,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${i==='check'?3:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
@@ -18,7 +54,7 @@ function logo(s){
  const initials=escapeText(s.slice(0,2));
  const url=logoUrl(s);
  if(!url)return `<span class="logo generic">${initials}</span>`;
- return `<span class="logo generic" aria-hidden="true"><img src="${url}" alt="" referrerpolicy="no-referrer" hidden onload="this.hidden=false"><span>${initials}</span></span>`;
+ return `<span class="logo generic" aria-hidden="true"><img src="${url}" alt="" referrerpolicy="no-referrer" hidden><span>${initials}</span></span>`;
 }
 const money=(s,v,n=2,max=n)=>(D[s].currency==='EUR'?'€':D[s].currency==='USD'?'$':D[s].currency+' ')+Number(v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:max});
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
@@ -30,8 +66,9 @@ const isOption=s=>D[s]?.group==='Options';
 const pretty=s=>isOption(s)?D[s].root+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function hydrate(){
- start=[T.at(-1).date,'2026-01-01'].sort()[0].slice(0,4)+'-01-01';
- end=[today,T[0].date,'2026-12-18'].sort().at(-1);
+ start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
+ end=[today,T[0]?.date||today].sort().at(-1);
+ document.body.classList.toggle('starting',!T.length);
  for(const id of ['from','to']){$(id).min=start;$(id).max=end}
  for(const [s,x] of Object.entries(D)){
   if(!symbols.includes(s))symbols.push(s);
@@ -39,7 +76,7 @@ function hydrate(){
  }
  $('count').textContent=symbols.length;
  $('stats').textContent=T.length+' orders across '+symbols.length+' instruments, including '+T.filter(t=>isOption(t.s)).length+' option orders.';
- $('checked').textContent=checked?'Last refresh · '+new Date(checked).toLocaleString()+'.':'Initial price snapshot.';
+ $('checked').textContent=checked?'Last refresh · '+new Date(checked).toLocaleString()+'.':'No refresh recorded.';
  const tick=$('ticker').value;
  $('ticker').innerHTML='<option value="">All symbols</option>'+symbols.map(s=>'<option>'+s+'</option>').join('');
  $('ticker').value=tick;
@@ -49,7 +86,7 @@ function hydrate(){
  }).join('');
 }
 hydrate();
-let a=start,b=end,range=start.slice(0,4)===end.slice(0,4)?'YTD':'All',selected=['MSFT'],category='All',mode='Price',vol=false,tradeVolume=true,marks=true,full=false,log=false,asc=false,page=0,filtered=[];
+let a=start,b=end,range=start.slice(0,4)===end.slice(0,4)?'YTD':'All',selected=symbols.slice(0,1),category='All',mode='Price',vol=false,tradeVolume=true,marks=true,full=false,log=false,asc=false,page=0,filtered=[];
 const inside=d=>d>=a&&d<=b;
 let optionOverlay=true,candles=false,fitSignals=true;
 let lineLayout='Overlay',singleScale='Price',logScale=false;
@@ -1025,102 +1062,173 @@ function restoreView(){
 }
 restoreView();
 items();render();
-const live=location.protocol==='http:';
-let busy=false;
+$('storage').textContent=library.persistent
+ ?'Trades and prices are saved in this browser profile. Download a backup before clearing site data or changing browsers.'
+ :'Storage is unavailable. Download a backup before closing this tab.';
+if(location.protocol==='moz-extension:'){
+ $('storage').textContent+=' Temporary add-ons are removed when Firefox restarts. Download a backup before closing Firefox.';
+}
+for(const label of document.querySelectorAll('.priceSource')){
+ label.textContent=market.extension
+  ?'Price requests send symbols and a date range directly to Yahoo Finance.'
+  :'Price requests send symbols and a date range to Yahoo Finance through the cors.dev relay.';
+}
 function notice(message,warn=false){
  const el=$('notice');
- el.textContent=message;el.parentElement.parentElement.hidden=false;
+ el.textContent=message;
+ if(!library.persistent)el.textContent+=' Storage unavailable. Use Data sources → Download backup before closing this tab.';
+ else if(location.protocol==='moz-extension:'&&T.length)el.textContent+=' For temporary installs, use Data sources → Download backup before closing Firefox.';
+ el.parentElement.parentElement.hidden=false;
  el.parentElement.classList.toggle('warn',warn);
 }
-function offline(){
- notice('Offline copy · Double-click Start TradeLens.command in the same folder to import PDFs or refresh prices. ');
- const link=document.createElement('a');link.textContent='Open running app ↗';link.href='http://127.0.0.1:8756/';
- $('notice').append(link);
-}
-if(!live)offline();
+if(!library.persistent)notice('Session only.',true);
 function working(value){
  busy=value;
- $('import').disabled=$('refresh').disabled=value;
+ for(const id of ['import','firstImport','restore'])$(id).disabled=value;
+ $('importPrices').disabled=$('backup').disabled=$('refresh').disabled=value||!T.length;
  $('refresh').classList.toggle('loading',value);
 }
+working(false);
 $('dismiss').onclick=()=>$('notice').parentElement.parentElement.hidden=true;
-$('import').onclick=()=>live?$('importer').showModal():offline();
+$('firstImport').onclick=()=>$('startFiles').click();
+$('startFiles').onchange=event=>{
+ const files=Array.from(event.target.files);
+ event.target.value='';
+ openFiles(files);
+};
+$('import').onclick=()=>$('importer').showModal();
 $('browse').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)ingest(files)};
-async function request(path,data){
- let res;
- try{res=await fetch(path,{method:'POST',headers:{'X-TradeLens':'1'},body:data})}
- catch{throw Error('Local app unreachable. Reopen Start TradeLens.command and retry.')}
- const obj=await res.json();
- if(!res.ok)throw Error(obj.error||'Unable to complete operation.');
- return obj;
-}
-function updateLibrary(data){
+function updateLibrary(){
  const latest=b===end;
- [D,T,checked,today]=data;hydrate();
+ ({assets:D,orders:T,checked}=library.data);
+ today=localDate();
+ hydrate();
  if(latest)b=end;
  items();render();
 }
+
+function showImported(next){
+ $('search').value='';document.querySelector('[data-cat="All"]').click();
+ $('assetType').value='';$('ticker').value='';$('side').value='';
+ a=start;b=end;range=a.slice(0,4)===b.slice(0,4)?'YTD':'All';marks=true;
+ if(fit.checked)beforeFit={a,b,range,atEnd:true};
+ if(next.length>1&&next.length<=4&&next.some(s=>!Object.keys(D[s].prices).length))lineLayout='Separate';
+ select(next.length<=4?next:next.slice(0,1));
+}
+
+$('backup').onclick=async()=>{
+ try{await library.download()}
+ catch(error){$('source').close();notice(error.message,true)}
+};
+$('restore').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=event=>{
+ const [file]=event.target.files;
+ event.target.value='';
+ if(file)openFiles([file]);
+};
+function openFiles(files){
+ if(!files.length)return;
+ if(busy)return notice('An update is in progress. Drop the files again when it finishes.',true);
+ if(!files.some(file=>/\.json$/i.test(file.name)))return ingest(files);
+ if(files.length!==1){
+  notice('Open one TradeLens library at a time, then add your PDF reports.',true);
+  return;
+ }
+ restoreLibrary(files[0]);
+}
+async function restoreLibrary(file){
+ prepareImport();
+ working(true);
+ try{
+  notice('Opening library…');
+  const firstLoad=!T.length;
+  const result=await library.restore(file);
+  updateLibrary();
+  if(firstLoad&&symbols.length)showImported([D.MSFT?'MSFT':symbols[0]]);
+  else if(result.added)showImported(result.symbols);
+  notice('Library opened · '+T.length+' orders across '+symbols.length+' instruments.');
+ }catch(error){notice(error instanceof SyntaxError?'Choose a valid TradeLens library (.json).':error.message,true)}
+ finally{working(false)}
+}
+
+function openPriceFiles(){
+ $('source').close();
+ const links=$('quoteLinks');
+ links.replaceChildren();
+ for(const asset of Object.values(D)){
+  const url=market.url(asset);
+  if(!url)continue;
+  const link=document.createElement('a');
+  link.href=url;link.target='_blank';link.rel='noreferrer';link.textContent=asset.symbol+' ↗';
+  links.append(link);
+ }
+ $('prices').showModal();
+}
+$('browsePrices').onclick=()=>$('priceFiles').click();
+$('browseSavedPrices').onclick=()=>$('savedPrices').click();
+$('savedPrices').onchange=$('priceFiles').onchange=async event=>{
+ const files=Array.from(event.target.files);
+ event.target.value='';
+ if(!files.length||busy)return;
+ $('prices').close();working(true);
+ try{
+  if(event.target.id==='savedPrices'){
+   const {updated}=await market.loadSavedPrices(files[0]);
+   updateLibrary();
+   notice('Loaded saved prices for '+updated+' instrument'+(updated===1?'':'s')+'.');
+   return;
+  }
+  const {updated,issues}=await market.loadFiles(files);
+  updateLibrary();
+  notice('Prices updated for '+updated+' instruments.'+(issues.length?' Could not match Yahoo data from '+issues.join(', ')+'.':''),!!issues.length);
+ }catch(error){notice(error instanceof SyntaxError?'Choose a TradeLens library.json or backup.':error.message,true)}
+ finally{working(false)}
+};
 async function refreshPrices(prefix='',warn=false){
- if(!live)return offline();
  working(true);
  notice(prefix+'Refreshing daily prices…',warn);
  try{
-  const result=await request('/refresh');
-  updateLibrary(result.data);
+  const result=await market.refresh();
+  updateLibrary();
   const miss=result.failed;
   if(!result.updated){notice(prefix+'Price service unavailable. Your trades and cached prices are saved. Try Refresh prices again later.',true);return}
   notice(prefix+'Prices refreshed for '+result.updated+' of '+(result.updated+miss.length)+' instruments. '+(miss.length?'No update for '+miss.join(', ')+'. Saved prices retained.':'Checked '+new Date(checked).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.'),warn||miss.length);
  }catch(e){notice(prefix+'Refresh failed. Saved prices retained. '+e.message,true)}
  finally{working(false)}
 }
+$('importPrices').onclick=openPriceFiles;
 $('refresh').onclick=()=>refreshPrices();
-async function ingest(files){
- if(!live)return offline();
- if(busy||!files.length)return;
+function prepareImport(){
  if(full)expand();
  document.body.classList.remove('picking');
  document.querySelectorAll('dialog[open]').forEach(e=>e.close());
- window.scrollTo(0,0);working(true);
+ window.scrollTo(0,0);
+}
+async function ingest(files){
+ if(busy||!files.length)return;
+ prepareImport();
+ working(true);
  const issues=[],addedSymbols=new Set();
  let added=0,duplicates=0,ok=0;
  try{
   for(const [i,file] of files.entries()){
-   notice('Reading report '+(i+1)+' of '+files.length+' on this Mac…');
+   notice('Reading report '+(i+1)+' of '+files.length+' in this browser…');
    if(file.size>35*1024*1024||!file.name.toLowerCase().endsWith('.pdf')){issues.push(file.name+' · Choose a PDF up to 35 MB.');continue}
    try{
-    const reply=await request('/import',file);
+    const reply=await library.importPDF(file);
     ok++;added+=reply.added;duplicates+=reply.duplicates;
     reply.symbols.forEach(s=>addedSymbols.add(s));
-    updateLibrary(reply.data);
+    updateLibrary();
    }catch(e){issues.push(file.name+' · '+e.message)}
   }
-  if(added){
-   $('search').value='';document.querySelector('[data-cat="All"]').click();
-   $('assetType').value='';$('ticker').value='';$('side').value='';
-   a=start;b=end;range=a.slice(0,4)===b.slice(0,4)?'YTD':'All';marks=true;
-   const next=Array.from(addedSymbols);
-   select(next.length<=4?next:next.slice(0,1));
-  }
+  if(added)showImported([...addedSymbols]);
   const msg=(ok?added+' new order'+(added===1?'':'s')+' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped. ':'')+(issues.length?issues.join(' ')+' ':'');
   if(ok)await refreshPrices(msg,issues.length>0);
   else notice(msg,true);
  }finally{working(false)}
 }
-let depth=0;
-window.addEventListener('dragenter',e=>{
- if(!Array.from(e.dataTransfer.types).includes('Files'))return;
- e.preventDefault();depth++;
- if(!busy&&!document.querySelector('dialog[open]'))$('drop').hidden=false;
-});
-window.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect=busy?'none':'copy'});
-window.addEventListener('dragleave',()=>{depth=Math.max(0,depth-1);if(!depth)$('drop').hidden=true});
-window.addEventListener('drop',e=>{
- e.preventDefault();depth=0;$('drop').hidden=true;
- if(busy)return notice('An update is in progress. Drop the files again when it finishes.',true);
- ingest(Array.from(e.dataTransfer.files));
-});
-if(location.hash==='#MSFT')select(['MSFT']);
+if(location.hash==='#MSFT'&&D.MSFT)select(['MSFT']);
 if(location.hash==='#options'){
  const contracts=symbols.filter(isOption);
  if(contracts.length){
@@ -1142,3 +1250,5 @@ window.addEventListener('resize',fitPanel);
 const panelObserver=new ResizeObserver(fitPanel);
 for(const el of [document.querySelector('header'),document.querySelector('.notice'),panel])panelObserver.observe(el);
 fitPanel();
+
+})();
