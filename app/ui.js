@@ -970,7 +970,7 @@ function draw(el,syms,id){
   }
   if(dayTrades.length)html+=`<div class="tipTradeTotal"><span>Total volume traded</span><b>${totalTradeVolume(dayTrades)}</b></div>`;
   cross.innerHTML=guide;tip.classList.toggle('signalTip',!!focus);tip.innerHTML=html;tip.style.display='block';
-  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  const {width:tw,height:th}=tip.getBoundingClientRect();
   const clamp=(n,max)=>Math.max(0,Math.min(n,max));
   let best=Infinity;
   // Keep trade tooltips adjacent to the badge, even in a crowded cluster.
@@ -978,7 +978,7 @@ function draw(el,syms,id){
   const center=activePin?.cy??H/2;
   const cx=activePin?.cx??px;
   const half=activePin?.half??high,extra=activePin?.extended?7:0;
-  const xs=focus?[cx+half+extra+12,cx-half-tw-12,cx-tw/2,cx-tw+16,cx-16]:[px+20,px-tw-20,2,W-tw-2];
+  const xs=focus?[cx+half+extra+12,cx-half-tw-12,cx-tw/2,cx-tw+16,cx-16]:[px+20,px-tw-20];
   const ys=focus?[center-th/2,center+high+12,center-high-extra-th-12,center-16,center-th+16]:[center-th/2,center+22,center-th-22,6,base-th-4];
   let leftPx,topPx;
   for(const left of xs)for(const upper of ys){

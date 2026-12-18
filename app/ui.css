@@ -79,7 +79,7 @@ input::placeholder{color:#8691a6}
 .canvas .last{fill:white;font-weight:600}
 .pin{cursor:pointer;outline:none}
 .pin:hover .outer,.pin:focus-visible .outer{stroke:#243b72;stroke-width:2}
-.tip{display:none;pointer-events:none;position:absolute;z-index:2;border-radius:10px;padding:12px 14px;max-width:96%;font-size:12px;background:#192339;color:white;box-shadow:0 4px 15px #202f4d28}
+.tip{display:none;pointer-events:none;position:absolute;z-index:2;border-radius:10px;padding:12px 14px;width:max-content;max-width:96%;font-size:12px;background:#192339;color:white;box-shadow:0 4px 15px #202f4d28}
 .tip strong{display:block;margin-bottom:6px}
 .tip div{line-height:1.65}
 .foot{border-top:1px solid #edf0f5;padding:17px 0 18px;margin-top:8px;color:#526078;font-size:13px}
@@ -392,8 +392,6 @@ body:not(.log) #assetType{display:none}
  .tip.signalTip .ohlc{margin:3px 0}
  .tip.signalTip .overlayContract{margin-top:3px;padding-top:3px}
 }
-
-.tip.signalTip{width:max-content}
 
 @media(min-width:801px){
  #panel{
