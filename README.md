@@ -10,8 +10,19 @@ Drop your PDFs into TradeLens. After importing the reports, TradeLens automatica
 
 If price lookups fail, TradeLens keeps previously saved prices and plots executions. To fill gaps from a backup, choose **Data sources → Import price files → Load saved prices** and select `TradeLens/library.json` or a backup. You can also import individual Yahoo price files in the same dialog.
 
+## Free service limits
+
+| Service | Free allowance | How TradeLens uses it |
+| --- | --- | --- |
+| [cors.dev](https://cors.dev/pricing) | 600 requests per minute per public IP, unlimited monthly requests | A refresh normally sends one request per listed instrument. If the first Yahoo Finance endpoint fails, TradeLens tries a second one. |
+| [LogoAPI.sh](https://logoapi.sh/docs) | 2 million requests per month per site | The browser requests company logos by ticker and some fund logos by issuer domain. |
+
+Refreshing 16 instruments uses 16 requests when all succeed on the first attempt, or up to 32 with retries. Users sharing a public IP share the cors.dev allowance. Yahoo Finance can also limit requests independently.
+
+LogoAPI.sh exempts [ticker lookups](https://logoapi.sh/docs/logo-by-stock-ticker) from its per-IP rate limit. Domain lookups for IB1T and SPYL follow its fair-use limits. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. If a logo fails to load, TradeLens shows ticker initials.
+
 ## Local data
 
 PDFs are parsed locally with bundled PDF.js. Browser storage (IndexedDB) holds orders, salted account identifiers and cached prices. The local page and hosted site use separate storage. Use **Data sources → Download backup** and **Open library** to transfer a library or save it before clearing browser data. The original library file is a snapshot and the app only writes to browser storage.
 
-Quote requests send public symbols and a date range to Yahoo Finance. Logo requests use public symbols or issuer domains. The app can import reports, plot cached data and export trades offline.
+The app can import reports, plot cached data and export trades offline.
