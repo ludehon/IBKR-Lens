@@ -1225,15 +1225,18 @@ $('savedPrices').onchange=$('priceFiles').onchange=async event=>{
  }catch(error){notice(error instanceof SyntaxError?'Choose a TradeLens library.json or backup.':error.message,true)}
  finally{working(false)}
 };
-async function refreshPrices(prefix='',warn=false){
+async function refreshPrices(prefix='',warn=false,options){
  working(true);
  notice(prefix+'Refreshing daily prices…',warn);
  try{
-  const result=await market.refresh();
+  const {updated,unchanged,failed}=await market.refresh(options);
   updateLibrary();
-  const miss=result.failed;
-  if(!result.updated){notice(prefix+'Price service unavailable. Your trades and cached prices are saved. Try Refresh prices again later.',true);return}
-  notice(prefix+'Prices refreshed for '+result.updated+' of '+(result.updated+miss.length)+' instruments. '+(miss.length?'No update for '+miss.join(', ')+'. Saved prices retained.':'Checked '+new Date(checked).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.'),warn||miss.length);
+  const total=updated+unchanged+failed.length;
+  if(!total){notice(prefix+'No listed instruments to refresh.',warn);return}
+  if(failed.length===total){notice(prefix+'Prices could not be refreshed. Your saved prices are still available.',true);return}
+  const summary=updated?'Prices refreshed for '+updated+' of '+total+' listed instruments.':'No new daily prices available.';
+  const details=failed.length?'Could not refresh '+failed.join(', ')+'. Saved prices retained.':'Checked '+new Date(checked).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.';
+  notice(prefix+summary+' '+details,warn||failed.length);
  }catch(e){notice(prefix+'Refresh failed. Saved prices retained. '+e.message,true)}
  finally{working(false)}
 }
@@ -1264,7 +1267,7 @@ async function ingest(files){
   }
   if(added)showImported([...addedSymbols]);
   const msg=(ok?added+' new order'+(added===1?'':'s')+' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped. ':'')+(issues.length?issues.join(' ')+' ':'');
-  if(ok)await refreshPrices(msg,issues.length>0);
+  if(ok)await refreshPrices(msg,issues.length>0,{fullHistory:true});
   else notice(msg,true);
  }finally{working(false)}
 }

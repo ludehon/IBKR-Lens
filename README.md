@@ -6,7 +6,7 @@ On first use, drag your existing `TradeLens/library.json` onto the page or selec
 
 ## Automatic daily prices
 
-Drop your PDFs into TradeLens. After importing the reports, TradeLens automatically requests daily prices, candles and market volume for the library. **Refresh prices** repeats the update at any time. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.
+Drop your PDFs into TradeLens. After importing the reports, TradeLens automatically requests daily prices, candles and market volume for the library. **Refresh prices** requests dates after each instrument's latest saved close. Instruments without saved prices get their full history for the library's date range. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.
 
 If price lookups fail, TradeLens keeps previously saved prices and plots executions. To fill gaps from a backup, choose **Data sources → Import price files → Load saved prices** and select `TradeLens/library.json` or a backup. You can also import individual Yahoo price files in the same dialog.
 
@@ -17,7 +17,7 @@ If price lookups fail, TradeLens keeps previously saved prices and plots executi
 | [cors.dev](https://cors.dev/pricing) | 600 requests per minute per public IP, unlimited monthly requests | A refresh normally sends one request per listed instrument. If the first Yahoo Finance endpoint fails, TradeLens tries a second one. |
 | [LogoAPI.sh](https://logoapi.sh/docs) | 2 million requests per month per site | The browser requests company logos by ticker and some fund logos by issuer domain. |
 
-Refreshing 16 instruments uses 16 requests when all succeed on the first attempt, or up to 32 with retries. Users sharing a public IP share the cors.dev allowance. Yahoo Finance can also limit requests independently.
+Refreshing 16 instruments that need a price lookup uses 16 requests when all succeed on the first attempt, or up to 32 with retries. Users sharing a public IP share the cors.dev allowance. Yahoo Finance can also limit requests independently.
 
 LogoAPI.sh exempts [ticker lookups](https://logoapi.sh/docs/logo-by-stock-ticker) from its per-IP rate limit. Domain lookups for IB1T and SPYL follow its fair-use limits. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. If a logo fails to load, TradeLens shows ticker initials.
 
