@@ -730,7 +730,7 @@ function draw(el,syms,id){
   const col=keyColor(s),p=ps.map(([d,v])=>[x(d),y(num(s,v))]),path=useBars?'':closePath(p);
   const [ex,ey]=p.at(-1);
   if(one){
-   if(!useBars)lines+=`<defs><linearGradient id="wash${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity=".005"/></linearGradient></defs><path d="${path} L${ex},${bottom} L${p[0][0]},${bottom}Z" fill="url(#wash${id})"/>`;
+   if(!useBars)lines+=`<defs><linearGradient id="wash${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity=".02"/></linearGradient></defs><path d="${path} L${ex},${bottom} L${p[0][0]},${bottom}Z" fill="url(#wash${id})"/>`;
    let v=pct?percent(num(s,last[1])):closePrice(s,last[1]).replace(/^[^0-9]+/,'');
    const tw=Math.min(W-r-1,Math.max(50,7.3*v.length+12));
    labels+=line(ex,ey,W-tw,ey,col,1,'3 2')+`<rect x="${W-tw}" y="${ey-11}" width="${tw}" height="22" rx="5" fill="${col}"/>`+txt(W-tw/2,ey+4,v,'middle','last');
