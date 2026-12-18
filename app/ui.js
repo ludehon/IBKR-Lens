@@ -127,7 +127,7 @@ const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
 const day=d=>Date.parse(d)/86400000;
 const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
-let start,end,positionPnLs,activity;
+let start,end,averageEntries,positionPnLs,activity;
 const isOption=s=>D[s]?.group==='Options';
 const symbolRoot=s=>isOption(s)?D[s].root:s;
 const pretty=s=>isOption(s)?symbolRoot(s)+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
@@ -135,6 +135,7 @@ const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 function hydrate(){
  const positions=broker.instrumentPositions(T);
  activity=tradeActivity();
+ averageEntries=broker.averageEntries(positions);
  positionPnLs=new Map();
  for(const [s,position] of positions){
   const pnl=instrumentPnL(s,position),open=position.accounts.size>0;
@@ -661,11 +662,19 @@ function draw(el,syms,id){
  const W=el.clientWidth,H=el.clientHeight;
  if(W<100)return;
  const S=syms[0],one=syms.length===1,pct=mode==='% Change',showVol=vol&&one,small=W<540;
- const l=12,r=W-(small?61:74),top=18,base=H-35;
+ const l=12,top=18,base=H-35;
  const A=day(a),B=day(b);
 
  const series=syms.map(s=>({s,ps:closes(s)})),basePrices=Object.fromEntries(series.map(({s,ps})=>[s,ps[0]?.[1]]));
  const num=(s,p)=>pct?change(basePrices[s],p):+p;
+ const entries=one&&(!pct||basePrices[S])?averageEntries.get(S)??[]:[];
+ const entryTags=entries.map(({side,price})=>{
+  const name=entries.length>1?`AVG ${side.toUpperCase()}`:'AVG';
+  const value=money(S,price,1);
+  return {name,value,ordinate:num(S,price),width:Math.ceil(7.3*Math.max(name.length,value.length)+10),height:28,
+   color:darkMode()?'#bac5da':'#53637f',title:`Average entry price · ${side} · ${value} · Full trade history`};
+ });
+ const r=W-Math.max(small?61:74,...entryTags.map(tag=>tag.width+10));
  // Overlay copies retain the premium in t.p. Only their plotted ordinate uses the underlying close.
  const trades=marks||tradeVolume?current().flatMap(t=>{
   if(syms.includes(t.s)&&(!pct||basePrices[t.s]))return [t];
@@ -693,9 +702,9 @@ function draw(el,syms,id){
    (t.under?g.under===t.under&&D[t.s].right===D[g.s].right:g.s===t.s&&!g.under));
   if(g)g.ts.push(t);else groups.push({...t,ts:[t]});
  }
- const useBars=candles&&one;
  // One slot per observed session. Keep an execution date even if its quote is missing.
  const days=Array.from(new Set([...series.flatMap(v=>v.ps.map(([d])=>d)),...trades.map(t=>t.date)])).sort();
+ const useBars=candles&&one&&days.length>0;
  const sessions=new Map(days.map((date,i)=>[date,i]));
  const pitch=(r-l)/Math.max(1,days.length);
  const x=d=>useBars?l+(sessions.get(d)+.5)*pitch:B===A?(l+r)/2:l+(day(d)-A)*(r-l)/(B-A);
@@ -704,9 +713,10 @@ function draw(el,syms,id){
   const bar=daily(S,d);
   if(bar)values.push(...bar.map(p=>num(S,p)));
  }
- if(!values.length&&!trades.length){el.innerHTML='<div class="nothing">No market closes in this range. Choose a wider date range.</div>';return}
+ if(!values.length&&!trades.length&&!entryTags.length){el.innerHTML='<div class="nothing">No market closes in this range. Choose a wider date range.</div>';return}
  if(!values.length&&!orders.length)values.push(...trades.map(t=>Number(t.p)));
  values.push(...groups.map(g=>num(g.under||g.s,signalPrice(g,useBars))));
+ values.push(...entryTags.map(tag=>tag.ordinate));
  const wantsLog=logScale&&!pct;
  const logarithmic=wantsLog&&values.every(v=>Number.isFinite(v)&&v>0);
  const scale=logarithmic?Math.log10:v=>v;
@@ -726,14 +736,42 @@ function draw(el,syms,id){
  let svg='',lines='',leaders='',anchors='',pins='',labels='',axes=[];
  const line=(x1,y1,x2,y2,c,w=1,dash='')=>`<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
  const txt=(x,y,v,anchor='middle',c='')=>`<text class="${c}" text-anchor="${anchor}" x="${x}" y="${y}">${v}</text>`;
- const c=keyColor(S),last=series[0].ps.at(-1),lastY=last?y(num(S,last[1])):0;
+ const tags=entryTags.slice();
+ const last=series[0].ps.at(-1);
+ if(one&&last){
+  const ordinate=num(S,last[1]);
+  const value=pct?percent(ordinate):closePrice(S,last[1]).replace(/^[^0-9]+/,'');
+  tags.push({value,ordinate,width:Math.min(W-r-1,Math.max(50,7.3*value.length+12)),height:22,
+   color:keyColor(S),from:x(last[0])});
+ }
+ tags.sort((a,b)=>b.ordinate-a.ordinate);
+ let edge=top;
+ for(const tag of tags){
+  tag.y=y(tag.ordinate);
+  tag.top=Math.max(edge,tag.y-tag.height/2);
+  edge=tag.top+tag.height+3;
+ }
+ edge=bottom;
+ for(let i=tags.length-1;i>=0;i--){
+  const tag=tags[i];
+  tag.top=Math.min(tag.top,edge-tag.height);
+  edge=tag.top-3;
+ }
+ const guideEnd=Math.max(r,W-Math.max(0,...tags.map(tag=>tag.width))-8);
+ for(const {name,value,color,width,height,y:py,top:tagTop,from=l,title} of tags){
+  const left=W-width,center=tagTop+height/2,tx=left+width/2;
+  labels+=title?`<g role="img" aria-label="${title}"><title>${title}</title>`:'<g>';
+  labels+=line(from,py,guideEnd,py,color,1,'4 3')+line(guideEnd,py,left,center,color)
+   +`<rect x="${left}" y="${tagTop}" width="${width}" height="${height}" rx="5" fill="${color}"/>`
+   +(name?txt(tx,tagTop+11,name,'middle','last entryName'):'')+txt(tx,center+(name?10:4),value,'middle','last')+'</g>';
+ }
  let previousTickY=Infinity;
  for(const tick of ticks){
   const py=y(tick);
   if(logarithmic&&previousTickY-py<24)continue;
   previousTickY=py;
   svg+=line(l,py,r,py,tick===0?'#b8c2d6':'#e0e5ef',1,'4 4');
-  if((!pct||tick>=-100)&&(!one||!last||Math.abs(py-lastY)>20))axes.push(txt(W-3,py+4,axis(tick),'end'))
+  if((!pct||tick>=-100)&&tags.every(tag=>py<tag.top-9||py>tag.top+tag.height+9))axes.push(txt(W-3,py+4,axis(tick),'end'))
  }
  if(wantsLog)svg+=txt(l,12,logarithmic?'Log scale':'Linear scale · Log scale requires positive prices','start');
  svg+=line(l,base,r,base,'#e1e6f0');
@@ -804,9 +842,6 @@ function draw(el,syms,id){
   const [ex,ey]=p.at(-1);
   if(one){
    if(!useBars)lines+=`<defs><linearGradient id="wash${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity=".02"/></linearGradient></defs><path d="${path} L${ex},${bottom} L${p[0][0]},${bottom}Z" fill="url(#wash${id})"/>`;
-   let v=pct?percent(num(s,last[1])):closePrice(s,last[1]).replace(/^[^0-9]+/,'');
-   const tw=Math.min(W-r-1,Math.max(50,7.3*v.length+12));
-   labels+=line(ex,ey,W-tw,ey,col,1,'3 2')+`<rect x="${W-tw}" y="${ey-11}" width="${tw}" height="22" rx="5" fill="${col}"/>`+txt(W-tw/2,ey+4,v,'middle','last');
   }
   if(useBars){
    const space=pitch;
@@ -1082,7 +1117,7 @@ function draw(el,syms,id){
   const bar=e.target.closest('.tradeBar');
   if(bar){show(bar.dataset.date,null,true);return}
   const px=e.clientX-el.getBoundingClientRect().left;
-  if(px<l-5||px>r+6){hide();return}
+  if(!days.length||px<l-5||px>r+6){hide();return}
   if(useBars){show(days[Math.max(0,Math.min(days.length-1,Math.floor((px-l)/pitch)))]);return}
   show(days.reduce((p,d)=>Math.abs(x(d)-px)<Math.abs(x(p)-px)?d:p));
  }

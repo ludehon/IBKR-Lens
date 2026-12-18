@@ -188,7 +188,7 @@ const broker = (() => {
     const positions = new Map();
     // Keep cash flows per instrument and replay each account in execution order.
     for (let i = orders.length - 1; i >= 0; i--) {
-      const {s, acct, side, q, value, fee, date} = orders[i];
+      const {s, acct, side, q, p, value, fee, date} = orders[i];
       if (!positions.has(s)) positions.set(s, {accounts: new Map(), grossCash: '0', fees: '0', realized: null});
       const instrument = positions.get(s);
       const {accounts} = instrument;
@@ -197,7 +197,7 @@ const broker = (() => {
       instrument.fees = add(instrument.fees, fee);
       instrument.lastTrade = date;
 
-      const position = accounts.get(acct) || {quantity: '0', basis: 0};
+      const position = accounts.get(acct) || {quantity: '0', price: 0, basis: 0};
       const before = Number(position.quantity);
       const delta = buy ? q : '-' + q;
       const units = Number(q);
@@ -213,15 +213,36 @@ const broker = (() => {
         accounts.delete(acct);
         continue;
       }
-      let {basis} = position;
+      let {price, basis} = position;
       if (Math.sign(before) !== Math.sign(after)) {
+        price = Number(p);
         basis = executionBasis;
       } else if (Math.sign(after) === Math.sign(Number(delta))) {
+        price = (Math.abs(before) * price + units * Number(p)) / Math.abs(after);
         basis = (Math.abs(before) * basis + units * executionBasis) / Math.abs(after);
       }
-      accounts.set(acct, {quantity, basis});
+      accounts.set(acct, {quantity, price, basis});
     }
     return positions;
+  }
+
+  function averageEntries(positions) {
+    const entries = new Map();
+    for (const [s, {accounts}] of positions) {
+      const totals = new Map();
+      for (const {quantity, price} of accounts.values()) {
+        const qty = Number(quantity);
+        const side = qty > 0 ? 'Long' : 'Short';
+        if (!totals.has(side)) totals.set(side, {quantity: 0, value: 0});
+        const total = totals.get(side);
+        total.quantity += Math.abs(qty);
+        total.value += Math.abs(qty) * price;
+      }
+      entries.set(s, Array.from(totals, ([side, total]) => ({
+        side, price: total.value / total.quantity
+      })));
+    }
+    return entries;
   }
 
   function rowText(row) {
@@ -286,5 +307,5 @@ const broker = (() => {
     }
     return parse(lines, salt);
   }
-  return {readPDF, merge, instrumentPositions, validDate, stockSymbol, timePattern, contract, addAmounts: add};
+  return {readPDF, merge, instrumentPositions, averageEntries, validDate, stockSymbol, timePattern, contract, addAmounts: add};
 })();
