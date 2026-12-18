@@ -420,13 +420,13 @@ body:not(.log) #assetType{display:none}
 :is(.pnlGroup,#tradeStats)>div{padding-inline:24px;display:grid;align-content:space-between;gap:7px;overflow-wrap:anywhere}
 :is(.pnlGroup,#tradeStats)>div+div{border-left:1px solid var(--line)}
 :is(.pnlGroup,#tradeStats) span{color:var(--gray);font-size:13px;font-weight:550}
-.pnlGroup{grid-template-columns:repeat(5,minmax(0,1fr))}
 .pnlGroup strong{font-size:clamp(20px,2vw,27px);letter-spacing:-.7px;font-weight:650}
-@media(min-width:591px) and (max-width:1100px){
+#results .pnlGroup>div:nth-child(n+4){border-top:1px solid var(--line);padding-top:16px}
+@media(min-width:591px){
  .pnlGroup{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}
  .pnlGroup>div{grid-column:span 2}
  .pnlGroup>div:nth-child(n+4){grid-column:span 3}
- #results .pnlGroup>div:nth-child(4){border:0}
+ #results .pnlGroup>div:nth-child(4){border-left:0}
 }
 #tradeStats{padding-block:16px}
 #tradeStats strong{font-size:17px;font-weight:600}
@@ -471,7 +471,7 @@ body:not(.log) #assetType{display:none}
  .pnlGroup{grid-template-columns:repeat(2,1fr);padding-block:16px;row-gap:15px}
  :is(.pnlGroup,#tradeStats)>div{gap:4px;padding-inline:12px}
  .pnlGroup>div:first-child{grid-column:1/-1}
- #results .pnlGroup>div:nth-child(even){border:0}
+ #results .pnlGroup>div:nth-child(even){border-left:0}
  :is(.pnlGroup,#tradeStats) span{font-size:12px}
  #tradeStats{grid-template-columns:1.6fr 1fr auto;padding-block:12px}
  #tradeStats strong{font-size:14px}
