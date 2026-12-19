@@ -69,16 +69,18 @@
 <label class="periodPicker"><i data-i="date"></i><select id="statementPeriod" aria-label="Account statement period"></select></label></div>
 <div id="accountMetrics"></div>
 <div class="accountDetails">
-<details id="navDetail"><summary>Change in NAV<i data-i="down"></i></summary><dl id="navRows"></dl>
-<p class="caption" id="forexNote" hidden></p></details>
-<details id="cashDetail"><summary>Cash activity <small id="cashCount"></small><i data-i="down"></i></summary>
+<button id="navDetailButton" popovertarget="navDetail">Change in NAV<i data-i="down"></i></button>
+<div class="accountPopover" id="navDetail" popover="auto" role="region" aria-labelledby="navDetailButton">
+<dl id="navRows"></dl><p class="caption" id="forexNote" hidden></p></div>
+<button id="cashDetailButton" popovertarget="cashDetail">Cash activity <small id="cashCount"></small><i data-i="down"></i></button>
+<div class="accountPopover" id="cashDetail" popover="auto" role="region" aria-labelledby="cashDetailButton">
 <div class="row"><label for="cashFilter">Show</label><select id="cashFilter">
 <option value="">All transactions</option><option>Deposits &amp; Withdrawals</option><option>Dividends</option>
 <option>Interest paid</option><option>Interest received</option><option>Withholding Tax</option>
 </select></div>
 <div class="scroll"><table aria-label="Cash transactions in original currencies">
 <thead><tr><th>Date</th><th>Transaction</th><th>Amount</th></tr></thead>
-<tbody id="cashRows"></tbody></table></div></details>
+<tbody id="cashRows"></tbody></table></div></div>
 </div>
 </section>
 <div class="card tradeSummaryTotals">

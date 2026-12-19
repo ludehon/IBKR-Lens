@@ -554,6 +554,7 @@ function expand(){full=!full;document.body.classList.toggle('expanded',full);ren
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){document.body.classList.remove('picking');if(full)expand()}});
 const tabs=document.querySelectorAll('nav button');
 function section(id){
+ if(id!=='tradesSummary')document.querySelector('.accountPopover:popover-open')?.hidePopover();
  activeTab=id;
  for(const tab of tabs){
   tab.classList.toggle('active',tab.id===id);
@@ -1459,6 +1460,32 @@ async function renderPerformance(retry=false){
 function summaryCurrencies(){
  return [...new Set(Array.from(positionPnLs.keys(),s=>D[s].currency))];
 }
+function positionAccountPopover(){
+ const popover=document.querySelector('.accountPopover:popover-open');
+ if(!popover)return;
+ const trigger=popover.previousElementSibling.getBoundingClientRect();
+ const {clientWidth,clientHeight}=document.documentElement;
+ const gap=8;
+ if(trigger.bottom<=0||trigger.top>=clientHeight){popover.hidePopover();return}
+ const above=trigger.top-2*gap;
+ const below=clientHeight-trigger.bottom-2*gap;
+ popover.style.maxHeight='';
+ const placeAbove=popover.offsetHeight>below&&above>below;
+ popover.style.maxHeight=Math.max(0,placeAbove?above:below)+'px';
+ const width=popover.offsetWidth;
+ const left=popover.id==='cashDetail'?trigger.right-width:trigger.left;
+ popover.style.left=Math.max(gap,Math.min(left,clientWidth-width-gap))+'px';
+ popover.style.top=(placeAbove?trigger.top-gap-popover.offsetHeight:trigger.bottom+gap)+'px';
+}
+for(const popover of document.querySelectorAll('.accountPopover')){
+ popover.addEventListener('toggle',positionAccountPopover);
+}
+window.addEventListener('scroll',positionAccountPopover,{passive:true});
+window.addEventListener('resize',positionAccountPopover);
+const accountPopoverObserver=new ResizeObserver(positionAccountPopover);
+accountPopoverObserver.observe($('accountSummary'));
+accountPopoverObserver.observe(document.querySelector('.notice'));
+
 function renderAccount(){
  const hasStatements=statementPeriods.length>0;
  $('accountSummary').hidden=!hasStatements;
@@ -1554,6 +1581,7 @@ function showStatement(){
   }
   $('cashCount').textContent=rows.length;
   $('cashRows').innerHTML=rows.join('')||'<tr><td colspan="3">No matching transactions</td></tr>';
+  positionAccountPopover();
  };
  filter.onchange();
 }

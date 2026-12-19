@@ -450,7 +450,6 @@ body:not(.log) #assetType{display:none}
 #results.cashOnly #summaryCards{grid-template-columns:minmax(0,44rem)}
 #summaryCards{--inset:clamp(18px,1.8vw,28px);--capital:#526cee}
 .dark #summaryCards{--capital:#92aaff}
-#summaryCards:has(details[open]){align-items:start}
 #summaryCards .card{display:flex;flex-direction:column;container-type:inline-size}
 #summaryCards .tablehead{padding:18px var(--inset) 0;min-height:54px;flex-wrap:wrap}
 #summaryCards h2 i{padding:8px;border-radius:10px;color:var(--capital);background:var(--pale)}
@@ -502,35 +501,39 @@ body:not(.log) #assetType{display:none}
 #accountMetrics{display:flex;flex-direction:column;flex:1}
 #accountMetrics .summaryLead{flex:1}
 .accountDetails,#forexTradeMetric{border-top:1px solid var(--line)}
-#accountSummary summary{display:flex;align-items:center;gap:8px;padding:0 var(--inset);min-height:46px;cursor:pointer;font-weight:580}
-#accountSummary summary::-webkit-details-marker{display:none}
-#accountSummary summary i{margin-left:auto;color:var(--gray)}
-#accountSummary details[open] summary i{transform:rotate(180deg)}
-#accountSummary summary:hover,#accountSummary details[open] summary{color:var(--blue);background:var(--pale)}
-#accountSummary summary:focus-visible{outline:2px solid var(--capital);outline-offset:-3px}
-#accountSummary details[open] summary{margin-bottom:12px}
-#cashDetail summary{border-top:1px solid var(--line)}
-@supports selector(details::details-content){
- @container(min-width:420px){
-  .accountDetails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .accountDetails details{display:contents}
-  .accountDetails details::details-content{grid-column:1/-1;min-width:0}
-  #accountSummary summary{grid-row:1;min-height:59px;align-self:start}
-  #cashDetail summary{border-left:1px solid var(--line);border-top:0}
- }
+.accountDetails{display:grid;grid-template-columns:minmax(0,1fr)}
+.accountDetails button{justify-content:flex-start;padding:0 var(--inset);min-height:46px;font-weight:580}
+.accountDetails button i{margin-left:auto;color:var(--gray)}
+.accountDetails button:has(+ :popover-open) i{transform:rotate(180deg)}
+.accountDetails button:is(:hover,:has(+ :popover-open)){color:var(--blue);background:var(--pale)}
+.accountDetails button:focus-visible{outline:2px solid var(--capital);outline-offset:-3px}
+#cashDetailButton{border-top:1px solid var(--line)}
+@container(min-width:420px){
+ .accountDetails{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .accountDetails button{min-height:59px}
+ #cashDetailButton{border-left:1px solid var(--line);border-top:0}
 }
+.accountPopover{
+ position:fixed;inset:0 auto auto -100vw;margin:0;padding:14px 0 0;
+ width:26rem;max-width:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;
+ border:1px solid var(--line);border-radius:12px;background:var(--surface,white);color:inherit;
+ box-shadow:0 10px 28px #0003;
+}
+#cashDetail{width:38rem}
+#cashDetail:popover-open{display:flex;flex-direction:column}
 #navRows{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0;padding:4px var(--inset) 20px;font-size:13px}
 #navRows dd{text-align:right;margin:0;font-weight:600}
 #forexNote{margin:0;padding:0 var(--inset) 16px;line-height:1.5}
 #forexTradeMetric{min-height:59px;padding:12px var(--inset)}
 .cashOnly #forexTradeMetric{border-top:0}
 #navRows dt:last-of-type,#navRows dd:last-child{border-top:1px solid var(--line);padding-top:12px;font-weight:650}
-#cashDetail .row{padding:0 var(--inset) 12px;color:var(--gray);font-size:13px}
-#cashDetail .scroll{max-height:340px}
-#cashDetail :is(td,th):nth-child(2){text-align:left}
-#cashDetail :is(td,th):first-child{position:static;box-shadow:none;padding-left:var(--inset)}
-#cashDetail :is(td,th):last-child{padding-right:var(--inset)}
-#cashDetail th{position:sticky;top:0}
+#cashDetail .row{flex:none;padding:0 var(--inset) 12px;color:var(--gray);font-size:13px}
+#cashDetail .scroll{max-height:340px;overscroll-behavior:contain}
+#cashDetail table{border-collapse:separate;border-spacing:0}
+#cashDetail thead{position:sticky;top:0;z-index:1}
+#cashDetail :is(td,th){border-top:0}
+#cashDetail :is(td,th):first-child{padding-left:var(--inset)}
+#cashDetail :is(td,th):nth-child(3){padding-right:var(--inset);text-align:right}
 @media(max-width:1120px){
  #summaryCards:has(#accountSummary:not([hidden])){grid-template-columns:minmax(0,1fr)}
 }
@@ -559,7 +562,7 @@ body:not(.log) #assetType{display:none}
 .pnlGroup span{color:var(--gray);font-size:13px;font-weight:550}
 .pnlGroup strong{font-size:clamp(20px,2vw,27px);letter-spacing:-.7px;font-weight:650}
 .breakdown,#performance{margin-top:20px}
-#results :is(th,td):not(:first-child){text-align:right}
+:is(.breakdown,#accountRisk) :is(th,td):not(:first-child){text-align:right}
 #pnlHead button{gap:4px;width:100%;justify-content:flex-end}
 #pnlHead th:first-child button{justify-content:flex-start}
 #pnlHead [aria-sort]{color:var(--blue)}
@@ -586,7 +589,7 @@ body:not(.log) #assetType{display:none}
 @media(max-width:980px){
  .pnlScale{display:none}
  .pnlScale+div{min-width:0}
- #results :is(td,th):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--line)}
+ :is(.breakdown,#accountRisk) :is(td,th):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--line)}
  #pnlRows td:first-child{background:var(--surface,white)}
  .pnlGroup>div{padding-inline:14px}
 }
