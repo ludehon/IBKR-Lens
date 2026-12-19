@@ -554,6 +554,7 @@ function expand(){full=!full;document.body.classList.toggle('expanded',full);ren
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){document.body.classList.remove('picking');if(full)expand()}});
 const tabs=document.querySelectorAll('nav button');
 function section(id){
+ if(id!=='tradesSummary')document.querySelector('.accountPopover:popover-open')?.hidePopover();
  activeTab=id;
  for(const tab of tabs){
   tab.classList.toggle('active',tab.id===id);
@@ -680,10 +681,14 @@ function buildPlots(){
  const guides=Array.from($('plots').querySelectorAll('.canvas'),(el,i)=>
   draw(el,plots[i],i,leftPadding,sharedDays,syncGuide));
 }
-// Short cubic handles soften turns without overshooting either daily close.
-function closePath(points){
+// Short cubic handles soften turns without overshooting adjacent values.
+function smoothLinePath(points){
+ if(!points.length)return '';
  const pair=(x,y)=>x.toFixed(2)+','+y.toFixed(2);
- const slopes=points.slice(1).map(([x,y],i)=>(y-points[i][1])/(x-points[i][0]));
+ const slopes=points.slice(1).map(([x,y],i)=>{
+  const width=x-points[i][0];
+  return width?(y-points[i][1])/width:0;
+ });
  const tangent=i=>{
   const left=slopes[i-1]??slopes[i],right=slopes[i]??left;
   return left*right>0?2*left*right/(left+right):0;
@@ -916,7 +921,7 @@ function draw(el,plot,id,leftPadding,sharedDays,syncGuide){
  }
  for(const {s,ps} of series){
   if(!ps.length)continue;
-  const col=keyColor(s),p=ps.map(([d,v])=>[x(d),y(num(s,v))]),path=useBars?'':closePath(p);
+  const col=keyColor(s),p=ps.map(([d,v])=>[x(d),y(num(s,v))]),path=useBars?'':smoothLinePath(p);
   const [ex,ey]=p.at(-1);
   if(one){
    if(!useBars)lines+=`<defs><linearGradient id="wash${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity=".02"/></linearGradient></defs><path d="${path} L${ex},${bottom} L${p[0][0]},${bottom}Z" fill="url(#wash${id})"/>`;
@@ -1244,7 +1249,7 @@ function drawComparison(el,points,currency,indexName,percentage=false,opening=!!
  const grid=priceTicks(low,high,5,false).map(v=>`
   <path d="M${axisLeft} ${y(v)}H${width}" stroke="${v?'var(--line)':'var(--gray)'}" stroke-dasharray="${v?'3 4':'none'}"/>
   <text x="${account?axisLeft-8:0}" y="${account?y(v)+4:y(v)-4}" text-anchor="${account?'end':'start'}">${tickLabel.format(v||0)}${percentage?'%':''}</text>`).join('');
- const line=key=>points.filter(p=>p[key]!=null).map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p[key]).toFixed(2)).join('');
+ const line=key=>smoothLinePath(points.filter(p=>p[key]!=null).map(p=>[x(p.date),y(p[key])]));
  const intervals=Math.min(last-first,Math.max(1,Math.floor(width/145)));
  const dates=[];
  if(account){
@@ -1459,6 +1464,32 @@ async function renderPerformance(retry=false){
 function summaryCurrencies(){
  return [...new Set(Array.from(positionPnLs.keys(),s=>D[s].currency))];
 }
+function positionAccountPopover(){
+ const popover=document.querySelector('.accountPopover:popover-open');
+ if(!popover)return;
+ const trigger=popover.previousElementSibling.getBoundingClientRect();
+ const {clientWidth,clientHeight}=document.documentElement;
+ const gap=8;
+ if(trigger.bottom<=0||trigger.top>=clientHeight){popover.hidePopover();return}
+ const above=trigger.top-2*gap;
+ const below=clientHeight-trigger.bottom-2*gap;
+ popover.style.maxHeight='';
+ const placeAbove=popover.offsetHeight>below&&above>below;
+ popover.style.maxHeight=Math.max(0,placeAbove?above:below)+'px';
+ const width=popover.offsetWidth;
+ const left=popover.id==='cashDetail'?trigger.right-width:trigger.left;
+ popover.style.left=Math.max(gap,Math.min(left,clientWidth-width-gap))+'px';
+ popover.style.top=(placeAbove?trigger.top-gap-popover.offsetHeight:trigger.bottom+gap)+'px';
+}
+for(const popover of document.querySelectorAll('.accountPopover')){
+ popover.addEventListener('toggle',positionAccountPopover);
+}
+window.addEventListener('scroll',positionAccountPopover,{passive:true});
+window.addEventListener('resize',positionAccountPopover);
+const accountPopoverObserver=new ResizeObserver(positionAccountPopover);
+accountPopoverObserver.observe($('accountSummary'));
+accountPopoverObserver.observe(document.querySelector('.notice'));
+
 function renderAccount(){
  const hasStatements=statementPeriods.length>0;
  $('accountSummary').hidden=!hasStatements;
@@ -1554,6 +1585,7 @@ function showStatement(){
   }
   $('cashCount').textContent=rows.length;
   $('cashRows').innerHTML=rows.join('')||'<tr><td colspan="3">No matching transactions</td></tr>';
+  positionAccountPopover();
  };
  filter.onchange();
 }
