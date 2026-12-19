@@ -2,6 +2,18 @@
 
 IBKR Lens runs in the browser. Open `app/index.html` or double-click `Start TradeLens.command` on macOS. The `app/` folder also works on a static HTTPS host. Keep the private library files and the old HTML snapshot outside the published folder.
 
+## Screenshots
+
+### Charts
+
+![AAPL price chart with buy, sell, and option markers in light mode](docs/screenshots/charts.jpg)
+
+### Account summary
+
+![Account balances, trading PnL, and a Nasdaq-100 benchmark comparison in dark mode](docs/screenshots/account-summary.jpg)
+
+## Getting started
+
 On first use, drag your existing `TradeLens/library.json` onto the page or select **Browse files** to open it. For a new library, drop one or more English IBKR Activity Statements or Trade Confirmation PDFs onto the page. IBKR Lens accepts selectable text, up to 35 MB and 600 pages per file. You can also drop files directly onto the dashboard. Open a library separately from PDF reports.
 
 Use the full, single-account **Activity Statement** for deposits, dividends, interest and the NAV breakdown in **Account summary**. The account period selector combines consecutive statements when the account, base currency and boundary balances match. Overlapping periods can be viewed individually. Cash transactions and gross interest use the original currencies. The NAV breakdown uses IBKR’s base-currency totals. The trading views use all imported orders, with statement closes filling gaps in market prices.
