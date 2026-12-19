@@ -30,7 +30,7 @@ window.addEventListener('drop',async event=>{
 });
 await ready;
 const localDate=()=>new Date().toLocaleDateString('sv-SE');
-let {assets:D,orders:T,checked}=library.data;
+let D,T,checked,statementPeriods;
 let today=localDate();
 document.addEventListener('load',event=>{
  if(event.target.matches?.('.logo img'))event.target.hidden=false;
@@ -125,6 +125,20 @@ const symbolRoot=s=>isOption(s)?D[s].root:s;
 const pretty=s=>isOption(s)?symbolRoot(s)+' '+money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put'):s;
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function hydrate(){
+ ({assets:D,orders:T,checked}=library.data);
+ statementPeriods=activityStatement.periods(library.data.reports);
+ // Overlay statement prices only in this view. Removing a PDF removes its
+ // fallback quotes and never changes the independently refreshed Yahoo cache.
+ D={...D};
+ for(const {statement} of Object.values(library.data.reports||{})){
+  if(!statement)continue;
+  for(const [s,closes] of Object.entries(statement.closes)){
+   if(!D[s])continue;
+   const prices=Object.fromEntries(Object.entries({...closes,...D[s].prices}).sort());
+   D[s]={...D[s],prices};
+  }
+ }
+ renderAccount();
  const positions=broker.instrumentPositions(T);
  activity=tradeActivity();
  averageEntries=broker.averageEntries(positions);
@@ -138,7 +152,9 @@ function hydrate(){
  }
  start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
  end=[today,T[0]?.date||today].sort().at(-1);
- document.body.classList.toggle('starting',!T.length);
+ document.body.classList.toggle('starting',!T.length&&!statementPeriods.length);
+ for(const id of ['charts','log','buyHold'])$(id).disabled=!T.length;
+ $('results').classList.toggle('cashOnly',!T.length);
  symbols.length=0;
  const count=Object.keys(library.data.reports||{}).length;
  $('pdfCount').hidden=!count;
@@ -275,7 +291,9 @@ systemTheme.addEventListener('change',e=>{if(!themeChoice)applyTheme(e.matches)}
 syncTheme();
 const closes=s=>Object.entries(D[s].prices).filter(([d])=>inside(d));
 const change=(f,l)=>f?100*(l/f-1):0;
-const percent=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+function percent(value){
+ return (value>0?'+':'')+value.toFixed(2)+'%';
+}
 const delta=n=>`<span class="delta ${n>=0?'up':'down'}">${icon(n>=0?'rise':'fall',14)}${percent(n)}</span>`;
 const dot=s=>`<i class="dot" style="background:${keyColor(s)}"></i>`;
 const tag=side=>`<span class="tag ${side}">${icon(side==='BUY'?'arrow':'reverse',13)}${side==='BUY'?'Buy':'Sell'}</span>`;
@@ -1298,6 +1316,70 @@ function drawHold(points){
 function summaryCurrencies(){
  return [...new Set(Array.from(positionPnLs.keys(),s=>D[s].currency))];
 }
+function renderAccount(){
+ const hasStatements=statementPeriods.length>0;
+ $('accountSummary').hidden=$('tradeHeading').hidden=!hasStatements;
+ const selector=$('statementPeriod');
+ const previous=selector.value;
+ selector.replaceChildren();
+ if(!hasStatements){
+  $('forexTradeMetric').hidden=true;
+  $('cashFilter').onchange=null;
+  for(const id of ['accountMetrics','navRows','forexNote','cashRows','cashCount'])$(id).replaceChildren();
+  return;
+ }
+ const multipleAccounts=new Set(statementPeriods.map(chain=>chain[0].acct)).size>1;
+ for(const chain of statementPeriods){
+  const first=chain[0],last=chain.at(-1);
+  const account=multipleAccounts?' · '+first.acct.slice(-6):'';
+  const label=when(first.from,true)+' – '+when(last.to,true)+account;
+  selector.add(new Option(label,chain.map(s=>s.id).join('/')));
+ }
+ if(previous)selector.value=previous;
+ if(selector.selectedIndex<0)selector.selectedIndex=0;
+ selector.onchange=showStatement;
+ showStatement();
+}
+function showStatement(){
+ const chain=statementPeriods[$('statementPeriod').selectedIndex];
+ const {currency,opening,ending,gain,deposits,withdrawals,forex,nav,paid,received,entries}=activityStatement.summarize(chain);
+ const money=value=>currencyMoney(currency,value/100);
+ const signed=value=>signedPnL(currency,value/100);
+ const interest=totals=>Array.from(totals,([unit,value])=>signedPnL(unit,value/100)).join(' ')||signed(0);
+ const capital=opening+(nav.get('Deposits & Withdrawals')||0);
+ const gainPercent=capital>0?percent(100*gain/capital):'—';
+ const gainMetric=`${signed(gain)} <span class="gainPercent" title="Gain divided by opening NAV plus net deposits">(${gainPercent})</span>`;
+ const metrics=[
+  ['Ending NAV',money(ending)],['Deposits',money(deposits)],['Gain after net deposits',gainMetric],
+  ['Dividends',signed(nav.get('Dividends')||0)],
+  ['Interest paid',interest(paid)],['Interest received',interest(received)]
+ ];
+ if(withdrawals)metrics.splice(2,0,['Withdrawals',signed(withdrawals)]);
+ $('accountMetrics').innerHTML=metrics.map(([label,value])=>
+  `<div><span>${label}</span><div>${value}</div></div>`).join('');
+ const rows=[['Starting NAV',money(opening)],...Array.from(nav,([label,value])=>
+  [label==='Interest'?'Net interest':label,signed(value)]),['Ending NAV',money(ending)]];
+ $('navRows').innerHTML=rows.map(([label,value])=>`<dt>${escapeText(label)}</dt><dd>${value}</dd>`).join('');
+ $('forexNote').hidden=forex===null;
+ $('forexTradeMetric').hidden=forex===null;
+ $('forexTradeValue').innerHTML=forex===null?'':signed(forex);
+ $('forexNote').innerHTML=forex===null?'':`IBKR includes forex PnL of ${signed(forex)} in the figures above, after commissions.`;
+ const filter=$('cashFilter');
+ filter.onchange=()=>{
+  const rows=[];
+  for(const entry of entries){
+   let label=entry.type;
+   if(label==='Interest')label=entry.cents<0?'Interest paid':'Interest received';
+   if(filter.value&&filter.value!==label)continue;
+   if(label==='Deposits & Withdrawals')label=entry.cents<0?'Withdrawal':'Deposit';
+   if(entry.symbol)label+=' · '+entry.symbol;
+   rows.push(`<tr><td>${when(entry.date,true)}</td><td>${escapeText(label)}</td><td>${signedPnL(entry.currency,entry.cents/100)}</td></tr>`);
+  }
+  $('cashCount').textContent=rows.length;
+  $('cashRows').innerHTML=rows.join('')||'<tr><td colspan="3">No matching transactions</td></tr>';
+ };
+ filter.onchange();
+}
 function resultTotals(currency,rows){
  const available=rows.filter(row=>row.cents!==null);
  const winners=available.filter(row=>row.cents>0),losers=available.filter(row=>row.cents<0);
@@ -1500,6 +1582,7 @@ function restoreView(){
  beforeFit=fit.checked?{a,b,range,atEnd:b===end}:null;
 }
 restoreView();
+if(!T.length&&statementPeriods.length)section('tradesSummary');
 loadExchangeRates();
 items();render();
 $('storage').textContent=library.persistent
@@ -1519,7 +1602,8 @@ if(!library.persistent)notice('Session only.',true);
 function working(value){
  busy=value;
  for(const id of ['import','firstImport','restore'])$(id).disabled=value;
- $('importPrices').disabled=$('backup').disabled=$('refresh').disabled=value||!T.length;
+ $('importPrices').disabled=$('refresh').disabled=value||!T.length;
+ $('backup').disabled=value||(!T.length&&!statementPeriods.length);
  $('refresh').classList.toggle('loading',value);
 }
 working(false);
@@ -1554,7 +1638,8 @@ function listReports(){
   const {name,total,unique,first,last,imported}=report;
   const row=document.createElement('div');
   row.className='reportRow';
-  const dates=first===last?first:first+' – '+last;
+  const dates=report.statement?'Activity · '+report.statement.from+' – '+report.statement.to:
+   first===last?first:first+' – '+last;
   row.innerHTML=`<div><strong>${escapeText(name)}</strong>
    <small>${orderCount(total)}${total>unique?' · '+(total-unique)+' shared':''} · ${dates}</small>
    <small>Imported ${new Date(imported).toLocaleString()}</small></div><button>Remove</button>`;
@@ -1567,13 +1652,14 @@ function listReports(){
 async function removeReport(report){
  const {id,name,unique,total}=report;
  const shared=total-unique;
- if(busy||!confirm('Remove “'+name+'” from TradeLens?\n\n'+orderCount(unique)+' will be removed.'+
+ const activityMessage=report.statement?'This removes the statement’s account and cash details. ':'';
+ if(busy||!confirm('Remove “'+name+'” from TradeLens?\n\n'+activityMessage+orderCount(unique)+' will be removed.'+
   (shared?' '+orderCount(shared)+' will remain in the library.':'')+' The original PDF will stay on disk.'))return;
  working(true);
  try{
   await library.removePDF(id,unique);
   updateLibrary();
-  if(T.length)listReports();
+  if(T.length||statementPeriods.length)listReports();
   else $('importer').close();
   notice('Removed '+name+' · '+orderCount(unique)+' removed.');
  }catch(error){$('importer').close();notice(error.message,true)}
@@ -1600,9 +1686,9 @@ function loadExchangeRates(retry=false){
 }
 function updateLibrary(){
  const latest=b===end;
- ({assets:D,orders:T,checked}=library.data);
  today=localDate();
  hydrate();
+ if(!T.length&&statementPeriods.length&&activeTab!=='tradesSummary')section('tradesSummary');
  if(selected.some(s=>!D[s])){
   selected=selected.filter(s=>D[s]);
   if(!selected.length)selected=symbols.slice(0,1);
@@ -1655,6 +1741,7 @@ async function restoreLibrary(file){
   updateLibrary();
   if(firstLoad&&symbols.length)showImported([D.MSFT?'MSFT':symbols[0]]);
   else if(result.added)showImported(result.symbols);
+  if(statementPeriods.length)section('tradesSummary');
   notice('Library opened · '+T.length+' orders across '+symbols.length+' instruments.');
  }catch(error){notice(error instanceof SyntaxError?'Choose a valid TradeLens library (.json).':error.message,true)}
  finally{working(false)}
@@ -1721,13 +1808,14 @@ async function ingest(files){
  prepareImport();
  working(true);
  const issues=[],addedSymbols=new Set(),reports=[];
- let added=0,duplicates=0,ok=0;
+ let added=0,duplicates=0,ok=0,activityImported=false;
  try{
   for(const [i,file] of files.entries()){
    notice('Reading report '+(i+1)+' of '+files.length+' in this browser…');
    if(file.size>35*1024*1024||!file.name.toLowerCase().endsWith('.pdf')){issues.push(file.name+' · Choose a PDF up to 35 MB.');continue}
    try{
     const reply=await library.importPDF(file);
+    activityImported||=reply.activity;
     reports.push(reply.name?file.name+' (already in use as '+reply.name+')':file.name);
     ok++;added+=reply.added;duplicates+=reply.duplicates;
     reply.symbols.forEach(s=>addedSymbols.add(s));
@@ -1735,11 +1823,16 @@ async function ingest(files){
    }catch(e){issues.push(file.name+' · '+e.message)}
   }
   if(added)showImported([...addedSymbols]);
+  if(activityImported){
+   $('statementPeriod').selectedIndex=0;
+   showStatement();
+   section('tradesSummary');
+  }
   const names=reports.slice(0,3).join(', ')+(ok>3?' and '+(ok-3)+' more':'');
   const summary=ok?`In use · ${names} · ${added} new order${added===1?'':'s'} · ${duplicates} duplicate${duplicates===1?'':'s'} skipped. `:'';
   const msg=summary+(issues.length?issues.join(' ')+' ':'');
-  if(ok)await refreshPrices(msg,issues.length>0,{fullHistory:true});
-  else notice(msg,true);
+  if(ok&&T.length)await refreshPrices(msg,issues.length>0,{fullHistory:true});
+  else notice(msg,issues.length>0);
  }finally{working(false)}
 }
 if(location.hash==='#MSFT'&&D.MSFT)select(['MSFT']);

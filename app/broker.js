@@ -1,9 +1,9 @@
-// English IBKR Trade Confirmation Reports. Keep all statement amounts as decimals.
+// English IBKR reports. Keep order amounts as decimals.
 const broker = (() => {
   function amount(value) {
     if (!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(value) ||
         value.length > 80 || !Number.isFinite(Number(value.replaceAll(',', '')))) {
-      throw Error('Unrecognized number format. Use a standard English confirmation report.');
+      throw Error('Unrecognized number format. Use a standard English IBKR report.');
     }
     return value.replaceAll(',', '').replace(/^\+/, '').replace(/^(-?)0+(?=\d)/, '$1');
   }
@@ -76,7 +76,7 @@ const broker = (() => {
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
   async function parse(lines, salt) {
     if (!lines.slice(0, 30).some(line => line.includes('Trade Confirmation Report'))) {
-      throw Error('Choose an English IBKR Trade Confirmation Report with selectable text.');
+      throw Error('Choose an English IBKR Activity Statement or Trade Confirmation Report with selectable text.');
     }
     const orders = [], info = {}, totals = new Map(), summed = new Map(), accounts = new Map();
     let table = false, section = '', currency;
@@ -265,7 +265,7 @@ const broker = (() => {
 
   // IBKR landscape reports can store pages rotated by 90 degrees. Group text
   // in displayed coordinates so the baseline always runs from left to right.
-  function pageLines(items, viewport) {
+  function pageLines(items, viewport, tables) {
     const rows = [];
     const runs = items.filter(item => item.str?.trim()).map(({str, transform, width, height}) => {
       const [x, y] = viewport.convertToViewportPoint(transform[4], transform[5]);
@@ -290,7 +290,9 @@ const broker = (() => {
         rows[i-1] = rows[i+1] = [];
       }
     }
-    return rows.filter(row => row.length).map(rowText);
+    const populated = rows.filter(row => row.length);
+    if (tables) activityStatement.collect(tables, populated, viewport.width, rowText);
+    return populated.map(rowText);
   }
 
   async function readPDF(file, salt) {
@@ -300,13 +302,15 @@ const broker = (() => {
     const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     const task = pdfjsLib.getDocument({data, isEvalSupported: false, useWorkerFetch: false, verbosity: 0});
     const lines = [];
+    let tables;
     try {
       const pdf = await task.promise;
       if (pdf.numPages > 600) throw Error('Choose a shorter report of up to 600 pages.');
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const text = await page.getTextContent();
-        for (const line of pageLines(text.items, page.getViewport({scale: 1}))) lines.push(line);
+        if (i === 1 && text.items.some(item => item.str?.trim() === 'Activity Statement')) tables = new Map();
+        for (const line of pageLines(text.items, page.getViewport({scale: 1}), tables)) lines.push(line);
         page.cleanup();
       }
     } catch (error) {
@@ -315,7 +319,9 @@ const broker = (() => {
     } finally {
       await task.destroy();
     }
-    return {id, ...await parse(lines, salt)};
+    const report = tables ? await activityStatement.parse(lines, tables, salt) : await parse(lines, salt);
+    return {id, ...report};
   }
-  return {readPDF, merge, instrumentPositions, averageEntries, validDate, stockSymbol, timePattern, contract, addAmounts: add};
+  return {readPDF, merge, instrumentPositions, averageEntries, validDate, stockSymbol, timePattern, contract,
+    accountId, instrumentInfo, amount, addAmounts: add};
 })();

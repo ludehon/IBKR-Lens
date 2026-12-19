@@ -55,11 +55,14 @@ const library = (() => {
     return change(db => {
       if (db.salt !== salt) throw Error('Library changed in another tab. Reload and retry.');
       db.reports ??= {};
-      const {id, orders} = report;
-      if (db.reports[id]) return {added: 0, duplicates: orders.length, symbols: [], name: db.reports[id].name};
+      const {id, orders, statement} = report;
+      if (db.reports[id]) {
+        return {added: 0, duplicates: orders.length, symbols: [], name: db.reports[id].name, activity: !!statement};
+      }
       for (const order of orders) order.sources = [id];
       db.reports[id] = {name: file.name, imported: Date.now()};
-      return broker.merge(db, report);
+      if (statement) db.reports[id].statement = statement;
+      return {...broker.merge(db, report), activity: !!statement};
     });
   }
 
@@ -120,8 +123,10 @@ const library = (() => {
   function validReports({reports = {}, orders}) {
     if (!record(reports) || !Object.entries(reports).every(([id, report]) =>
       /^[a-f0-9]{64}$/.test(id) && record(report) && typeof report.name === 'string' &&
-      Number.isFinite(report.imported))) return false;
-    const unused = new Set(Object.keys(reports));
+      Number.isFinite(report.imported) &&
+      (report.statement === undefined || activityStatement.valid(report.statement)))) return false;
+    // A cash-only activity statement can legitimately have no linked orders.
+    const unused = new Set(Object.keys(reports).filter(id => !reports[id].statement));
     for (const {sources} of orders) {
       if (sources === undefined) continue;
       if (!Array.isArray(sources) || !sources.length || new Set(sources).size !== sources.length) return false;
@@ -147,7 +152,7 @@ const library = (() => {
     const backup = JSON.parse(await file.text());
     checkBackup(backup);
     return change(db => {
-      if (db.orders.length && db.salt !== backup.salt) {
+      if ((db.orders.length || Object.keys(db.reports || {}).length) && db.salt !== backup.salt) {
         throw Error('This backup uses different account identifiers. Open it in an empty browser profile to avoid duplicate trades.');
       }
       db.salt = backup.salt;

@@ -436,13 +436,66 @@ body:not(.log) #assetType{display:none}
 
 :is(#results,#simulation) .card{overflow:hidden}
 .tradeSummaryTotals{max-width:42rem}
+#summaryCards:has(#accountSummary:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#accountSummary{display:flex;flex-direction:column}
+#accountMetrics{flex-grow:1;align-content:space-evenly}
+#summaryCards .tradeSummaryTotals:has(#tradeHeading:not([hidden])){max-width:none}
+#results.cashOnly :is(.tradeSummaryTotals:not(:has(#forexTradeMetric:not([hidden]))),.breakdown,#pnlTotals,#tradeStats,#pnlNote){display:none}
+#results.cashOnly #summaryCards{grid-template-columns:minmax(0,44rem)}
+#accountSummary,.tradeSummaryTotals{--inset:24px}
+#accountSummary .tablehead,#tradeHeading{padding:16px var(--inset);min-height:69px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#statementPeriod{max-width:100%}
+#accountMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;padding:23px var(--inset)}
+#accountMetrics span{display:block;color:var(--gray);font-size:13px;font-weight:550;margin-bottom:7px}
+#accountMetrics>div>div{font-size:clamp(17px,1.55vw,24px);font-weight:650;letter-spacing:-.6px;overflow-wrap:anywhere}
+#accountMetrics strong{font-weight:inherit;display:block}
+#accountMetrics strong:has(+ .gainPercent),#accountMetrics .gainPercent{display:inline}
+#accountMetrics .gainPercent{font:inherit;letter-spacing:inherit;white-space:nowrap;margin:0}
+#accountSummary details{border-top:1px solid var(--line)}
+#accountSummary summary{padding:15px var(--inset);cursor:pointer;font-weight:600}
+#accountSummary summary:hover{color:var(--blue)}
+#navRows{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0;padding:4px var(--inset) 20px;font-size:13px}
+#navRows dd{text-align:right;margin:0;font-weight:600}
+#forexNote{margin:0;padding:0 var(--inset) 16px;line-height:1.5}
+#forexTradeMetric{padding:16px var(--inset);border-top:1px solid var(--line)}
+#forexTradeMetric .caption{margin-top:4px}
+#forexTradeValue{font-size:clamp(17px,1.55vw,24px)}
+.cashOnly #forexTradeMetric{border-top:0}
+#navRows dt:last-of-type,#navRows dd:last-child{border-top:1px solid var(--line);padding-top:12px;font-weight:650}
+#cashDetail .row{padding:0 var(--inset) 12px;color:var(--gray);font-size:13px}
+#cashDetail .scroll{max-height:340px}
+#cashDetail :is(td,th):nth-child(2){text-align:left}
+#cashDetail :is(td,th):first-child{position:static;box-shadow:none;padding-left:var(--inset)}
+#cashDetail :is(td,th):last-child{padding-right:var(--inset)}
+#cashDetail th{position:sticky;top:0}
+@media(max-width:1120px){
+ #summaryCards:has(#accountSummary:not([hidden])){grid-template-columns:minmax(0,1fr)}
+ #accountSummary,.tradeSummaryTotals{--inset:16px}
+}
+@media(max-width:590px){
+ #summaryCards:has(#accountSummary:not([hidden])){gap:12px}
+ #accountMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:16px}
+ #accountSummary,.tradeSummaryTotals{--inset:12px}
+ #accountSummary .tablehead,#tradeHeading{min-height:0}
+ #cashDetail :is(td,th){padding:12px 5px;font-size:12px;white-space:normal}
+ #cashDetail td:last-child{white-space:nowrap}
+}
 .pnlGroup,#tradeStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:23px}
 .pnlGroup+.pnlGroup,#tradeStats{border-top:1px solid var(--line)}
 :is(.pnlGroup,#tradeStats)>div{padding-inline:24px;display:grid;align-content:space-between;gap:7px;overflow-wrap:anywhere}
 :is(.pnlGroup,#tradeStats)>div+div{border-left:1px solid var(--line)}
 :is(.pnlGroup,#tradeStats) span{color:var(--gray);font-size:13px;font-weight:550}
 .pnlGroup strong{font-size:clamp(20px,2vw,27px);letter-spacing:-.7px;font-weight:650}
-#results .pnlGroup>div:nth-child(n+4){border-top:1px solid var(--line);padding-top:16px}
+#results .pnlGroup{--pnl-row-inset:16px}
+#results .pnlGroup>div:nth-child(n+4){border-top:1px solid var(--line);padding-top:var(--pnl-row-inset)}
+#results .pnlGroup>div:nth-child(5){position:relative;border-left:1px solid transparent}
+#results .pnlGroup>div:nth-child(5)::before{
+ content:"";
+ position:absolute;
+ inset:var(--pnl-row-inset) auto 0 -1px;
+ width:1px;
+ background:var(--line);
+}
 @media(min-width:591px){
  .pnlGroup{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}
  .pnlGroup>div{grid-column:span 2}
