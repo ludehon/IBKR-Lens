@@ -6,6 +6,8 @@ On first use, drag your existing `TradeLens/library.json` onto the page or selec
 
 Use the full, single-account **Activity Statement** for deposits, dividends, interest and the NAV breakdown in **Account summary**. The account period selector combines consecutive statements when the account, base currency and boundary balances match. Overlapping periods can be viewed individually. Cash transactions and gross interest use the original currencies. The NAV breakdown uses IBKR’s base-currency totals. The trading views use all imported orders, with statement closes filling gaps in market prices.
 
+The top-bar **Account currency** selector sets the display currency for **All imported trades**. The choice is saved in this browser. PnL and fees use the latest exchange rates, volume uses trade-date rates, and forex PnL uses the selected statement’s ending rate. Imported orders retain their original currencies.
+
 ## Manage imported PDFs
 
 Choose **Import PDF** to see the reports in use. The badge counts distinct PDFs. Each entry shows its filename, import time, trade dates and order count. Importing the same file under another name keeps the original entry. Overlapping reports share matching orders, which count only once in the dashboard.

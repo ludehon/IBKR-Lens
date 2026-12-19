@@ -89,6 +89,12 @@ const tradeFx = (() => {
     return rateFor(period(currency, date.slice(0, 4)), date) ?? null;
   }
 
+  function rateBetween(from, to, date) {
+    if (from === to) return 1;
+    const source = usdRate(from, date), target = usdRate(to, date);
+    return source && target ? Number(source) / Number(target) : null;
+  }
+
   function usdValue({currency, date, value}) {
     if (currency === 'USD' || Number(value) === 0) return value;
     const rate = usdRate(currency, date);
@@ -99,5 +105,5 @@ const tradeFx = (() => {
     return places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits;
   }
 
-  return {load, usdRate, usdValue, get loading() { return workers > 0; }};
+  return {load, usdRate, usdValue, rateBetween, get loading() { return workers > 0; }};
 })();

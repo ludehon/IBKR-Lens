@@ -31,6 +31,8 @@ window.addEventListener('drop',async event=>{
 await ready;
 const localDate=()=>new Date().toLocaleDateString('sv-SE');
 let D,T,checked,statementPeriods;
+let statementForex;
+const accountCurrency=$('accountCurrency');
 let today=localDate();
 document.addEventListener('load',event=>{
  if(event.target.matches?.('.logo img'))event.target.hidden=false;
@@ -1318,11 +1320,12 @@ function summaryCurrencies(){
 }
 function renderAccount(){
  const hasStatements=statementPeriods.length>0;
- $('accountSummary').hidden=$('tradeHeading').hidden=!hasStatements;
+ $('accountSummary').hidden=!hasStatements;
  const selector=$('statementPeriod');
  const previous=selector.value;
  selector.replaceChildren();
  if(!hasStatements){
+  statementForex=null;
   $('forexTradeMetric').hidden=true;
   $('cashFilter').onchange=null;
   for(const id of ['accountMetrics','navRows','forexNote','cashRows','cashCount'])$(id).replaceChildren();
@@ -1337,7 +1340,7 @@ function renderAccount(){
  }
  if(previous)selector.value=previous;
  if(selector.selectedIndex<0)selector.selectedIndex=0;
- selector.onchange=showStatement;
+ selector.onchange=()=>{showStatement();loadExchangeRates();renderResults()};
  showStatement();
 }
 function showStatement(){
@@ -1362,7 +1365,7 @@ function showStatement(){
  $('navRows').innerHTML=rows.map(([label,value])=>`<dt>${escapeText(label)}</dt><dd>${value}</dd>`).join('');
  $('forexNote').hidden=forex===null;
  $('forexTradeMetric').hidden=forex===null;
- $('forexTradeValue').innerHTML=forex===null?'':signed(forex);
+ statementForex=forex===null?null:{currency,value:forex/100,date:chain.at(-1).to};
  $('forexNote').innerHTML=forex===null?'':`IBKR includes forex PnL of ${signed(forex)} in the figures above, after commissions.`;
  const filter=$('cashFilter');
  filter.onchange=()=>{
@@ -1440,13 +1443,68 @@ function resultRow({s,pnl,cents,unit,trades,volume,volumeUnit},max){
  </tr>`;
 }
 const toCents=value=>Math.round(Number(value.toFixed(2))*100);
+function renderTradeSummary(){
+ const currency=accountCurrency.value;
+ const unavailable=tradeFx.loading?'Loading rates…':'Unavailable';
+ const convert=(value,rate)=>value===0?0:rate===null||value===null?null:value*rate;
+ let fees=0,volume=0,missingFees=false,missingVolume=false,missingPnLRates=false,unpriced=0;
+ let usesFx=false;
+ const instruments=[];
+ for(const [s,pnl] of positionPnLs){
+  const source=D[s].currency;
+  const rate=tradeFx.rateBetween(source,currency,today);
+  usesFx ||= source!==currency;
+  const total=convert(pnl.total,rate);
+  const fee=convert(Number(pnl.fees),rate);
+  if(pnl.total===null)unpriced++;
+  else if(total===null)missingPnLRates=true;
+  if(fee===null)missingFees=true;
+  else fees+=fee;
+  instruments.push({
+   cents:total===null?null:toCents(total),
+   realized:pnl.open?convert(pnl.realized,rate):total,
+   latent:pnl.open?convert(pnl.value,rate):null
+  });
+ }
+ if(currency==='USD'){
+  volume='0';
+  for(const stats of activity.values()){
+   if(stats.volume===null)missingVolume=true;
+   else volume=broker.addAmounts(volume,stats.volume);
+  }
+ }else{
+  for(const order of T){
+   const value=convert(Number(order.value),tradeFx.rateBetween(order.currency,currency,order.date));
+   if(value===null)missingVolume=true;
+   else volume+=value;
+  }
+ }
+ if(statementForex){
+  const {currency:source,value,date}=statementForex;
+  const converted=convert(value,tradeFx.rateBetween(source,currency,date));
+  $('forexTradeValue').innerHTML=converted===null?unavailable:signedPnL(currency,converted);
+ }
+ const notes=['PnL includes fees on all imported trades and uses the latest saved close for open positions.'];
+ if(usesFx){
+  notes.push('PnL and fees use the latest exchange rates. Volume uses trade-date rates.');
+ }
+ if(missingPnLRates||missingFees||missingVolume){
+  notes.push(tradeFx.loading?'Loading exchange rates…':'Some exchange rates are unavailable.');
+ }
+ if(unpriced)notes.push(`${unpriced} unpriced instrument${unpriced===1?'':'s'} excluded from PnL.`);
+ $('pnlTotals').innerHTML=instruments.length?resultTotals(currency,instruments):'';
+ $('tradeStats').innerHTML=`<div><span>Traded volume (${currency})</span><strong>${missingVolume?unavailable:currencyMoney(currency,volume)}</strong></div>
+  <div><span>Total fees</span><strong>${missingFees?unavailable:currencyMoney(currency,fees)}</strong></div>
+  <div><span>Trades</span><strong>${T.length.toLocaleString('en-US')}</strong></div>`;
+ $('pnlNote').textContent=notes.join(' ');
+}
 function renderResults(){
+ renderTradeSummary();
  const currencies=summaryCurrencies();
  const rates=new Map(currencies.map(currency=>[currency,tradeFx.usdRate(currency,today)]));
  const combined=currencies.length>1&&currencies.every(currency=>rates.get(currency));
  const usdVolume=Array.from(activity.values()).every(row=>row.volume!==null);
- const groups=new Map(),volumes=new Map(),rows=[];
- let missing=0;
+ const maxByCurrency=new Map(),rows=[];
  for(const [s,pnl] of positionPnLs){
   const currency=D[s].currency,unit=combined?'USD':currency;
   const rate=combined?Number(rates.get(currency)):1;
@@ -1454,32 +1512,14 @@ function renderResults(){
   const total=convert(pnl.total);
   // Sum rounded instrument results so the displayed gains and losses reconcile.
   const cents=total===null?null:toCents(total);
-  if(cents===null)missing++;
   const stats=activity.get(s),volumeUnit=usdVolume?'USD':currency;
   const volume=usdVolume?stats.volume:stats.nativeVolume;
-  volumes.set(volumeUnit,broker.addAmounts(volumes.get(volumeUnit)??'0',volume));
   const row={s,pnl,unit,cents,total,trades:stats.trades,volume,volumeUnit,fees:convert(pnl.fees),
    realized:pnl.open?convert(pnl.realized):total,latent:pnl.open?convert(pnl.value):null};
-  if(!groups.has(unit))groups.set(unit,{instruments:[],max:0,fees:0});
-  const group=groups.get(unit);
-  group.instruments.push(row);
-  group.max=Math.max(group.max,Math.abs(cents));
-  group.fees+=row.fees;
+  maxByCurrency.set(unit,Math.max(maxByCurrency.get(unit)??0,Math.abs(cents)));
   rows.push(row);
  }
- const notes=['PnL includes fees on all imported trades and uses the latest saved close for open positions.'];
- if(combined)notes.push('USD estimates use the latest exchange rates.'+(usdVolume?' Volume uses trade-date rates.':''));
- if(!usdVolume||(!combined&&currencies.length>1))notes.push('Amounts without exchange rates are grouped by currency.');
- if(missing)notes.push(`${missing} unpriced instrument${missing===1?'':'s'} excluded from PnL.`);
- $('pnlTotals').innerHTML=Array.from(groups,([unit,g])=>resultTotals(unit,g.instruments)).join('');
- const fees=Array.from(groups,([unit,g])=>currencyMoney(unit,g.fees)).join(' · ');
- const volumeLabel=usdVolume?'Traded volume (USD)':'Traded volume';
- $('volumeHeading').textContent=volumeLabel;
- const volume=Array.from(volumes,([unit,value])=>currencyMoney(unit,value)).join(' · ');
- $('tradeStats').innerHTML=`<div><span>${volumeLabel}</span><strong>${volume}</strong></div>
-  <div><span>Total fees</span><strong>${fees}</strong></div>
-  <div><span>Trades</span><strong>${T.length.toLocaleString('en-US')}</strong></div>`;
- $('pnlNote').textContent=notes.join(' ');
+ $('volumeHeading').textContent=usdVolume?'Traded volume (USD)':'Traded volume';
  $('pnlCount').textContent=rows.length;
  for(const button of sortButtons){
   const active=button.dataset.sort===sortColumn;
@@ -1487,7 +1527,7 @@ function renderResults(){
   else button.parentElement.removeAttribute('aria-sort');
   button.querySelector('i').innerHTML=icon(active?(sortDirection===1?'arrow':'reverse'):'sort',13);
  }
- $('pnlRows').innerHTML=rows.sort(compareResults).map(row=>resultRow(row,groups.get(row.unit).max)).join('');
+ $('pnlRows').innerHTML=rows.sort(compareResults).map(row=>resultRow(row,maxByCurrency.get(row.unit))).join('');
 }
 const size=10;
 function table(){
@@ -1542,7 +1582,7 @@ let lastSavedView;
 function saveView(){
  // Save the manual window behind Fit to trades, never its computed dates.
  const dates=beforeFit||{a,b,range,atEnd:b===end};
- const json=JSON.stringify({selected,category,instrumentSort:instrumentSort.value,asc,candles,lineLayout,singleScale,logScale,vol,tradeVolume,marks,optionOverlay,fitSignals,fitTrades:fit.checked,dates});
+ const json=JSON.stringify({selected,category,instrumentSort:instrumentSort.value,accountCurrency:accountCurrency.value,asc,candles,lineLayout,singleScale,logScale,vol,tradeVolume,marks,optionOverlay,fitSignals,fitTrades:fit.checked,dates});
  if(json===lastSavedView)return;
  try{localStorage.setItem(viewKey,json);lastSavedView=json}catch{}
 }
@@ -1552,6 +1592,9 @@ function restoreView(){
  if(!view||typeof view!=='object')return;
  const validSort=Array.from(instrumentSort.options).some(option=>option.value===view.instrumentSort);
  instrumentSort.value=validSort?view.instrumentSort:'volume';
+ if(Array.from(accountCurrency.options).some(option=>option.value===view.accountCurrency)){
+  accountCurrency.value=view.accountCurrency;
+ }
  if(Array.isArray(view.selected)){
   const valid=[...new Set(view.selected.filter(s=>symbols.includes(s)))];
   if(valid.length||!view.selected.length)selected=valid;
@@ -1582,6 +1625,10 @@ function restoreView(){
  beforeFit=fit.checked?{a,b,range,atEnd:b===end}:null;
 }
 restoreView();
+accountCurrency.onchange=()=>{
+ saveView();
+ if(activeTab==='tradesSummary'){loadExchangeRates();renderResults()}
+};
 if(!T.length&&statementPeriods.length)section('tradesSummary');
 loadExchangeRates();
 items();render();
@@ -1670,17 +1717,36 @@ $('browse').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)ingest(files)};
 function loadExchangeRates(retry=false){
  const currencies=summaryCurrencies();
- const latest=activeTab==='tradesSummary'&&currencies.length>1?currencies.map(currency=>({currency,date:today})):[];
+ const extra=[];
+ if(activeTab==='tradesSummary'){
+  const target=accountCurrency.value;
+  if(currencies.length>1||currencies.some(currency=>currency!==target)){
+   extra.push(...currencies.map(currency=>({currency,date:today})),{currency:target,date:today});
+  }
+  if(target!=='USD'){
+   const years=new Set();
+   for(const {currency,date,value} of T){
+    const year=date.slice(0,4);
+    if(currency===target||Number(value)===0||date>today||years.has(year))continue;
+    years.add(year);
+    extra.push({currency:target,date});
+   }
+  }
+  if(statementForex?.value&&statementForex.currency!==target){
+   const {currency,date}=statementForex;
+   extra.push({currency,date},{currency:target,date});
+  }
+ }
  if(activeTab==='buyHold'){
   // Daily portfolio values also need rates for years without orders.
   for(const currency of currencies){
    if(currency==='USD')continue;
    for(let year=Number(start.slice(0,4));year<=Number(today.slice(0,4));year++){
-    latest.push({currency,date:year+'-01-01'});
+    extra.push({currency,date:year+'-01-01'});
    }
   }
  }
- const request=tradeFx.load(latest.length?T.concat(latest):T,retry);
+ const request=tradeFx.load(extra.length?T.concat(extra):T,retry);
  if(!request)return;
  request.then(()=>{activity=tradeActivity();items();if(activeTab==='buyHold')renderHold();else table()});
 }

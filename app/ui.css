@@ -21,7 +21,7 @@ nav button.active{color:var(--blue)}
 nav .active:after{content:'';position:absolute;bottom:-1px;height:3px;border-radius:4px;background:var(--blue);width:100%}
 .end{margin-left:auto;gap:24px;color:var(--gray);font-size:13px}
 .box,select,.search,input[type=date]{border:1px solid #dae0eb;border-radius:8px;padding:0 12px;height:36px;font-size:13px;font-weight:500;background:white;color:#38435b}
-.box:hover,select:hover{border-color:#b3bfe2;background:#fafbff}
+.box:hover,select:hover{border-color:#b3bfe2;background-color:#fafbff}
 .row{justify-content:space-between;gap:10px}
 main{display:grid;grid-template-columns:clamp(248px,21vw,304px) minmax(0,1fr);gap:22px;align-items:start;padding-block:26px 48px}
 .card,dialog{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #223a6f04,0 1px 2px #152b5303}
@@ -439,7 +439,7 @@ body:not(.log) #assetType{display:none}
 #summaryCards:has(#accountSummary:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 #accountSummary{display:flex;flex-direction:column}
 #accountMetrics{flex-grow:1;align-content:space-evenly}
-#summaryCards .tradeSummaryTotals:has(#tradeHeading:not([hidden])){max-width:none}
+#summaryCards:has(#accountSummary:not([hidden])) .tradeSummaryTotals{max-width:none}
 #results.cashOnly :is(.tradeSummaryTotals:not(:has(#forexTradeMetric:not([hidden]))),.breakdown,#pnlTotals,#tradeStats,#pnlNote){display:none}
 #results.cashOnly #summaryCards{grid-template-columns:minmax(0,44rem)}
 #accountSummary,.tradeSummaryTotals{--inset:24px}
@@ -557,6 +557,7 @@ body:not(.log) #assetType{display:none}
 }
 @media(max-width:710px){nav{width:100%;justify-content:space-between;gap:4px}}
 @media(max-width:480px){nav i{display:none}nav button{font-size:12px;padding-inline:0}}
+@media(max-width:380px){.summarizing .end{width:100%;order:3;padding-bottom:12px}}
 @media(max-width:350px){nav button{font-size:11px}}
 
 #simulation{--holding:#405eeb;--trading:#c7730b;--inset:clamp(12px,2vw,24px)}
