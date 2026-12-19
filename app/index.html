@@ -8,7 +8,7 @@
 <body class="starting">
 <header><div class="top">
 <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#435beb"/><path d="M8 24v-6m7 9V12m7 10V9m6 8v-6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></svg>TradeLens</div>
-<nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Account summary</button><button id="buyHold"><i data-i="hold"></i>Buy&amp;Hold sim</button></nav>
+<nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Account summary</button></nav>
 <div class="end">
 <select id="accountCurrency" aria-label="Account currency" title="Account currency for All imported trades" autocomplete="off">
 <option>USD</option><option>EUR</option><option>GBP</option><option>CHF</option><option>CAD</option><option>AUD</option>
@@ -62,29 +62,6 @@
 <button class="mobile box" id="done">Show charts</button>
 </aside>
 <section id="content">
-<section id="simulation" hidden aria-label="Buy and hold simulation">
-<div class="card">
-<div class="row tablehead">
-<div><h2>Trading vs. buy &amp; hold</h2>
-<p class="caption">What if you invested the same cash in an index each time you added money?</p></div>
-<label class="caption">Index <select id="holdIndex">
-<option value="^NDX">Nasdaq-100</option><option value="^GSPC">S&amp;P 500</option><option value="URTH">MSCI World (URTH ETF)</option>
-</select></label>
-</div>
-<details class="caption"><summary>How the simulation works</summary>
-<p>TradeLens estimates contributions from all imported orders, starting with zero cash per account and currency. Trading spends sale proceeds first. Each cash shortfall, including trading fees, funds both strategies. The simulation buys fractional index units at the first available close on or after each contribution and never sells.</p>
-<p>Returns are total PnL divided by contributions. Non-USD contributions and daily trading balances use Frankfurter rates for each date. Trading uses saved closes, falling back to execution prices on trade days and carrying prices forward between updates. The index uses Yahoo Finance closing prices with no purchase fees. Dividends, interest and taxes are excluded.</p>
-</details>
-<div id="holdNote" class="caption" role="status"></div>
-<div id="holdTotals"></div>
-</div>
-<div class="card breakdown" id="holdBreakdown">
-<div class="tablehead row"><h2>Index purchases <small id="holdCount"></small></h2></div>
-<div class="scroll"><table aria-label="Simulated index purchases">
-<thead><tr><th>Purchase date</th><th>Cash invested</th><th>Index close</th><th>Units bought</th><th>Ending value</th><th>PnL</th></tr></thead>
-<tbody id="holdRows"></tbody></table></div>
-</div>
-</section>
 <section id="results" hidden aria-label="Account summary">
 <div id="summaryCards">
 <section class="card" id="accountSummary" hidden>
@@ -117,7 +94,9 @@
 <section class="card" id="performance" aria-labelledby="performanceTitle" hidden>
 <div class="tablehead row">
 <h2 id="performanceTitle">Gain after net deposits</h2>
-<label class="caption">Compare with <select id="performanceIndex"></select></label>
+<label class="caption">Compare with <select id="performanceIndex">
+<option value="^NDX">Nasdaq-100</option><option value="^GSPC">S&amp;P 500</option><option value="URTH">MSCI World (URTH ETF)</option>
+</select></label>
 </div>
 <div class="row performanceToolbar">
  <div id="performanceLegend"></div>
@@ -223,7 +202,6 @@
 <script src="library.js"></script>
 <script src="prices.js"></script>
 <script src="fx.js"></script>
-<script src="hold.js"></script>
 <script src="performance.js"></script>
 <script src="ui.js"></script>
 </body></html>

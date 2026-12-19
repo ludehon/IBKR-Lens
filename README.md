@@ -26,14 +26,6 @@ Choose **Import PDF** to see the reports in use. The badge counts distinct PDFs.
 
 Choose **Remove** to preview how many orders will disappear, then confirm. Orders shared with another report stay in the library. TradeLens leaves the original file on disk. Backups include report filenames and order links. Older libraries lack those links, so their orders stay separate from PDF removal even if you import a matching report.
 
-## Buy&Hold sim
-
-Compare your trading with the **Nasdaq-100** by default, or select the S&P 500 or MSCI World (via the URTH ETF). Opening the tab requests the chosen benchmark’s daily closes through the same Yahoo Finance relay as other prices. Benchmark data is cached separately in the browser. **Refresh prices** on this tab updates it along with your instruments.
-
-Trade confirmations do not report deposits. TradeLens starts each account and currency at zero cash, uses sale proceeds first, and adds only enough cash to cover each shortfall including fees. It invests that same amount in fractional index units at the first available close on or after the contribution, without selling. For example, a $1,000 buy, a $1,200 sale and a $1,500 buy require $1,300 in total contributions when fees are zero.
-
-Results use USD, with contributions and trading balances converted at their respective daily rates. Returns divide profit by total contributions. The tab lists excluded instruments (such as short positions or missing valuations) and the comparison date. The simulation uses closing prices without dividends, interest, taxes or index purchase fees.
-
 ## Automatic daily prices
 
 Drop your PDFs into TradeLens. After importing the reports, TradeLens automatically requests daily prices, candles and market volume for the library. **Refresh prices** requests dates after each instrument's latest saved close. Instruments without saved prices get their full history for the library's date range. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.
