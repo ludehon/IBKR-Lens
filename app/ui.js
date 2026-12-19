@@ -94,11 +94,14 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
  return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
 }
 function pnlColor(value){return value>0?'pnlGain':value<0?'pnlLoss':''}
+function signedMoney(currency,value){
+ return (value>0?'+':value<0?'−':'')+currencyMoney(currency,Math.abs(value));
+}
 function signedPnL(currency,value){
  const rounded=Number(value?.toFixed(2));
  const available=Number.isFinite(rounded);
  const sign=available?Math.sign(rounded):0;
- const amount=available?(sign>0?'+':sign<0?'−':'')+currencyMoney(currency,Math.abs(rounded)):'Unavailable';
+ const amount=available?signedMoney(currency,rounded):'Unavailable';
  const color=pnlColor(sign);
  return `<strong class="${color}">${amount}</strong>`;
 }
@@ -304,8 +307,8 @@ function typeTag(s){
  return `<span class="assetBadge t${type}">${type}</span>`;
 }
 const contractText=s=>money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put')+' · '+when(D[s].expiry,true);
-function rowInstrument(s){
- return `${logo(s)}<span class="idBlock"><span class="idLine">${symbolRoot(s)} ${typeTag(s)}</span>${isOption(s)?'<span class="contractText">'+contractText(s)+'</span>':''}</span>`;
+function rowInstrument(s,showType=true){
+ return `${logo(s)}<span class="idBlock"><span class="idLine">${symbolRoot(s)} ${showType?typeTag(s):''}</span>${isOption(s)?'<span class="contractText">'+contractText(s)+'</span>':''}</span>`;
 }
 function quantity(t){
  const unit=isOption(t.s)?'contract':group(t.s)==='Stocks'?'share':'unit';
@@ -1348,18 +1351,32 @@ function showStatement(){
  const {currency,opening,ending,gain,deposits,withdrawals,forex,nav,paid,received,entries}=activityStatement.summarize(chain);
  const money=value=>currencyMoney(currency,value/100);
  const signed=value=>signedPnL(currency,value/100);
- const interest=totals=>Array.from(totals,([unit,value])=>signedPnL(unit,value/100)).join(' ')||signed(0);
+ const interest=(totals,paidInterest)=>{
+  let converted=0,missingRate=false,usesFx=false;
+  for(const entry of entries){
+   if(entry.type!=='Interest'||!entry.cents||(entry.cents<0)!==paidInterest)continue;
+   usesFx ||= entry.currency!==currency;
+   const rate=tradeFx.rateBetween(entry.currency,currency,entry.date);
+   if(rate===null)missingRate=true;
+   else converted+=entry.cents*rate;
+  }
+  const details=Array.from(totals,([unit,value])=>unit+' '+signedMoney(unit,value/100));
+  if(missingRate)details.push('Exchange rates unavailable for some transaction dates');
+  else if(usesFx)details.push('Estimated in '+currency+' using transaction-date exchange rates');
+  const title=details.length?' title="'+escapeText(details.join('\n'))+'"':'';
+  return [signedPnL(currency,missingRate?null:converted/100),title];
+ };
  const capital=opening+(nav.get('Deposits & Withdrawals')||0);
  const gainPercent=capital>0?percent(100*gain/capital):'—';
  const gainMetric=`${signed(gain)} <span class="gainPercent" title="Gain divided by opening NAV plus net deposits">(${gainPercent})</span>`;
  const metrics=[
   ['Ending NAV',money(ending)],['Deposits',money(deposits)],['Gain after net deposits',gainMetric],
   ['Dividends',signed(nav.get('Dividends')||0)],
-  ['Interest paid',interest(paid)],['Interest received',interest(received)]
+  ['Interest paid',...interest(paid,true)],['Interest received',...interest(received,false)]
  ];
  if(withdrawals)metrics.splice(2,0,['Withdrawals',signed(withdrawals)]);
- $('accountMetrics').innerHTML=metrics.map(([label,value])=>
-  `<div><span>${label}</span><div>${value}</div></div>`).join('');
+ $('accountMetrics').innerHTML=metrics.map(([label,value,title=''])=>
+  `<div${title}><span>${label}</span><div>${value}</div></div>`).join('');
  const rows=[['Starting NAV',money(opening)],...Array.from(nav,([label,value])=>
   [label==='Interest'?'Net interest':label,signed(value)]),['Ending NAV',money(ending)]];
  $('navRows').innerHTML=rows.map(([label,value])=>`<dt>${escapeText(label)}</dt><dd>${value}</dd>`).join('');
@@ -1447,17 +1464,13 @@ function renderTradeSummary(){
  const currency=accountCurrency.value;
  const unavailable=tradeFx.loading?'Loading rates…':'Unavailable';
  const convert=(value,rate)=>value===0?0:rate===null||value===null?null:value*rate;
- let fees=0,volume=0,missingFees=false,missingVolume=false,missingPnLRates=false,unpriced=0;
- let usesFx=false;
+ let fees=0,volume=0,missingFees=false,missingVolume=false;
  const instruments=[];
  for(const [s,pnl] of positionPnLs){
   const source=D[s].currency;
   const rate=tradeFx.rateBetween(source,currency,today);
-  usesFx ||= source!==currency;
   const total=convert(pnl.total,rate);
   const fee=convert(Number(pnl.fees),rate);
-  if(pnl.total===null)unpriced++;
-  else if(total===null)missingPnLRates=true;
   if(fee===null)missingFees=true;
   else fees+=fee;
   instruments.push({
@@ -1484,19 +1497,10 @@ function renderTradeSummary(){
   const converted=convert(value,tradeFx.rateBetween(source,currency,date));
   $('forexTradeValue').innerHTML=converted===null?unavailable:signedPnL(currency,converted);
  }
- const notes=['PnL includes fees on all imported trades and uses the latest saved close for open positions.'];
- if(usesFx){
-  notes.push('PnL and fees use the latest exchange rates. Volume uses trade-date rates.');
- }
- if(missingPnLRates||missingFees||missingVolume){
-  notes.push(tradeFx.loading?'Loading exchange rates…':'Some exchange rates are unavailable.');
- }
- if(unpriced)notes.push(`${unpriced} unpriced instrument${unpriced===1?'':'s'} excluded from PnL.`);
  $('pnlTotals').innerHTML=instruments.length?resultTotals(currency,instruments):'';
  $('tradeStats').innerHTML=`<div><span>Traded volume (${currency})</span><strong>${missingVolume?unavailable:currencyMoney(currency,volume)}</strong></div>
   <div><span>Total fees</span><strong>${missingFees?unavailable:currencyMoney(currency,fees)}</strong></div>
   <div><span>Trades</span><strong>${T.length.toLocaleString('en-US')}</strong></div>`;
- $('pnlNote').textContent=notes.join(' ');
 }
 function renderResults(){
  renderTradeSummary();
@@ -1529,11 +1533,11 @@ function renderResults(){
  }
  $('pnlRows').innerHTML=rows.sort(compareResults).map(row=>resultRow(row,maxByCurrency.get(row.unit))).join('');
 }
-const size=10;
 function table(){
  if(activeTab==='buyHold')return;
  if(activeTab==='tradesSummary'){renderResults();return}
  const log=activeTab==='log';
+ const size=log?100:10;
  filtered=(log?T.filter(t=>inside(t.date)&&(!$('assetType').value||group(t.s)===$('assetType').value)&&(!$('ticker').value||t.s===$('ticker').value)):current()).filter(t=>!$('side').value||t.side===$('side').value);
  if(asc)filtered.reverse();
  const n=filtered.length;
@@ -1555,9 +1559,9 @@ function table(){
  $('historyVolume').hidden=!n;
  $('sort').innerHTML='Date (ET) '+icon(asc?'arrow':'reverse',13);
  history.classList.toggle('withOptions',filtered.some(t=>isOption(t.s)));
- history.classList.toggle('paginated',n>size);
+ history.classList.toggle('paginated',!log&&n>size);
  history.style.setProperty('--unused-trade-rows',size-visible.length);
- $('rows').innerHTML=visible.map((t,i)=>`<tr><td><button data-order="${off+i}">${when(t.date,true)} <time>${t.time}</time></button></td><td><button class="label" title="Show ${t.s} chart" data-focus="${t.s}">${rowInstrument(t.s)}</button></td><td>${tag(t.side)}${isOption(t.s)?'<span class="effect">'+t.effect+'</span>':''}</td><td>${isOption(t.s)?quantity(t):t.q}</td><td>${money(t.s,t.p,2,9)}</td><td>${grossUsd(t)}</td><td>${money(t.s,t.fee)}</td></tr>`).join('');
+ $('rows').innerHTML=visible.map((t,i)=>`<tr><td><button data-order="${off+i}">${when(t.date,true)} <time>${t.time}</time></button></td><td><button class="label" title="Show ${t.s} chart" data-focus="${t.s}">${rowInstrument(t.s,false)}</button></td><td>${typeTag(t.s)}</td><td>${tag(t.side)}${isOption(t.s)?'<span class="effect">'+t.effect+'</span>':''}</td><td>${isOption(t.s)?quantity(t):t.q}</td><td>${money(t.s,t.p,2,9)}</td><td>${grossUsd(t)}</td><td>${money(t.s,t.fee)}</td></tr>`).join('');
  $('empty').textContent=n?'':'No matching orders in this selection.';
  $('status').textContent=n?(off+1)+'–'+Math.min(off+size,n)+' of '+n+' orders':'';
  $('prev').disabled=!page;$('next').disabled=off+size>=n;$('export').disabled=!n;
@@ -1565,7 +1569,10 @@ function table(){
 $('pnlRows').onclick=$('rows').onclick=e=>{
  const btn=e.target.closest('button');if(!btn)return;
  if(btn.dataset.focus){select([btn.dataset.focus]);section('charts')}
- else details([filtered[btn.dataset.order]]);
+ else {
+  const date=filtered[btn.dataset.order].date;
+  details(T.filter(trade=>trade.date===date));
+ }
 };
 $('prev').onclick=()=>{page--;table()};$('next').onclick=()=>{page++;table()};
 $('sort').onclick=()=>{asc=!asc;page=0;table();saveView()};
@@ -1720,6 +1727,15 @@ function loadExchangeRates(retry=false){
  const extra=[];
  if(activeTab==='tradesSummary'){
   const target=accountCurrency.value;
+  const chain=statementPeriods[$('statementPeriod').selectedIndex];
+  if(chain){
+   const base=chain[0].currency;
+   for(const statement of chain){
+    for(const {type,currency,date,cents} of statement.entries){
+     if(type==='Interest'&&cents&&currency!==base)extra.push({currency,date},{currency:base,date});
+    }
+   }
+  }
   if(currencies.length>1||currencies.some(currency=>currency!==target)){
    extra.push(...currencies.map(currency=>({currency,date:today})),{currency:target,date:today});
   }
@@ -1748,7 +1764,10 @@ function loadExchangeRates(retry=false){
  }
  const request=tradeFx.load(extra.length?T.concat(extra):T,retry);
  if(!request)return;
- request.then(()=>{activity=tradeActivity();items();if(activeTab==='buyHold')renderHold();else table()});
+ request.then(()=>{
+  if(statementPeriods.length)showStatement();
+  activity=tradeActivity();items();if(activeTab==='buyHold')renderHold();else table();
+ });
 }
 function updateLibrary(){
  const latest=b===end;

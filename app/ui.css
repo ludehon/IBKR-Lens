@@ -98,6 +98,13 @@ input::placeholder{color:#8691a6}
 #history.withOptions{--trade-row-height:64px}
 #history.paginated .scroll{padding-bottom:calc(var(--unused-trade-rows) * var(--trade-row-height))}
 #history.paginated tbody tr{height:var(--trade-row-height)}
+#history table{table-layout:auto}
+#history :is(th,td){padding-inline:16px}
+#history :is(th,td):first-child{padding-left:24px}
+#history :is(th,td):last-child{padding-right:24px}
+#history :is(th,td):nth-child(-n+4){width:1%;text-align:left}
+#history :is(th,td):nth-child(5){width:100%}
+#history .contractText{max-width:160px;white-space:normal;text-align:left}
 .tablehead{padding:20px 24px}
 #historyVolume{margin:5px 0 0}
 #historyVolume strong{color:var(--ink)}
@@ -440,7 +447,7 @@ body:not(.log) #assetType{display:none}
 #accountSummary{display:flex;flex-direction:column}
 #accountMetrics{flex-grow:1;align-content:space-evenly}
 #summaryCards:has(#accountSummary:not([hidden])) .tradeSummaryTotals{max-width:none}
-#results.cashOnly :is(.tradeSummaryTotals:not(:has(#forexTradeMetric:not([hidden]))),.breakdown,#pnlTotals,#tradeStats,#pnlNote){display:none}
+#results.cashOnly :is(.tradeSummaryTotals:not(:has(#forexTradeMetric:not([hidden]))),.breakdown,#pnlTotals,#tradeStats){display:none}
 #results.cashOnly #summaryCards{grid-template-columns:minmax(0,44rem)}
 #accountSummary,.tradeSummaryTotals{--inset:24px}
 #accountSummary .tablehead,#tradeHeading{padding:16px var(--inset);min-height:69px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
@@ -504,7 +511,6 @@ body:not(.log) #assetType{display:none}
 }
 #tradeStats{padding-block:16px}
 #tradeStats strong{font-size:17px;font-weight:600}
-#pnlNote{margin:0;padding:13px 24px;border-top:1px solid var(--line);line-height:1.55}
 .breakdown{margin-top:20px}
 :is(#results,#simulation) :is(th,td):not(:first-child){text-align:right}
 #pnlHead button{gap:4px;width:100%;justify-content:flex-end}
@@ -536,7 +542,6 @@ body:not(.log) #assetType{display:none}
  :is(#results,#simulation) :is(td,th):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--line)}
  :is(#pnlRows,#holdRows) td:first-child{background:var(--surface,white)}
  :is(.pnlGroup,#tradeStats)>div{padding-inline:14px}
- #pnlNote{padding:10px 14px}
 }
 @media(max-width:590px){
  .summarizing .end{width:auto;order:1;padding-bottom:0}
