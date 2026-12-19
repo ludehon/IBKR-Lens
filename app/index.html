@@ -11,7 +11,7 @@
 <div class="brand"><img src="tradelens-logo.png" width="35" height="35" alt="">IBKR Lens</div>
 <nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Account summary</button></nav>
 <div class="end">
-<select id="accountCurrency" aria-label="Account currency" title="Account currency for All imported trades" autocomplete="off">
+<select id="accountCurrency" aria-label="Account currency" title="Display currency for account summary totals" autocomplete="off">
 <option>USD</option><option>EUR</option><option>GBP</option><option>CHF</option><option>CAD</option><option>AUD</option>
 <option>JPY</option><option>HKD</option><option>SGD</option><option>CNY</option><option>INR</option>
 </select>
@@ -198,7 +198,7 @@
 <h3>Instrument logos</h3>
 <p>LogoAPI.sh supplies company and fund logos. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. Ticker initials appear when a logo is unavailable.</p>
 <h3>Trades · Interactive Brokers</h3>
-<p>Activity Statements add account metrics in the IBKR base currency. Gain after flows equals ending NAV less starting NAV and net deposits. Gross interest and cash transactions use their original currencies. The period selector combines consecutive statements with matching balances for the same account. Trade metrics cover the entire library.</p>
+<p>Account totals from Activity Statements are converted from the IBKR base currency at the rate at the end of the selected period. Gain after flows equals ending NAV less starting NAV and net deposits. Cash transactions and the gross interest tooltip show the original amounts. The period selector combines consecutive statements with matching balances for the same account. Trade metrics cover the entire library.</p>
 <p><span id="stats"></span> The ETF filter includes exchange-traded products. The Options filter lists each contract separately. Forex is excluded.</p>
 <p>Trade values in the instrument sort and history use <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> daily USD reference rates. If a day has no rate, IBKR Lens uses the most recent rate from the preceding week. Requests send currency codes and calendar date ranges.</p>
 <p>Each row represents one order at its reported price, including any partial fills. Times are Eastern. Gross value and fees use the statement’s rounded order amounts. The chart uses trade dates. On an underlying chart, purple diamonds mark option orders at the underlying’s closing price on the trade date. Hover or select one for the premium. In a combined comparison, a selected contract uses its own line. On separate charts, orders can appear on both lines and count once in trade history. In line mode, Fit signals anchors markers to the daily close. Switch it off to plot execution prices. Candle markers use the execution price within the daily range and the nearest end of the wick for trades outside it. When daily price data is unavailable, markers use execution prices. Same-day orders on the same side use a quantity-weighted average. A rising sun marks pre-market trades and a crescent moon marks after-hours trades. Both appear when a group includes both sessions. Standard hours apply for US listings (9:30 am–4 pm Eastern) or German .DE listings (9 am–5:30 pm Berlin). Special trading days and early closes are not included. Hover for individual prices and Eastern times. Select a marker to see each order.</p>

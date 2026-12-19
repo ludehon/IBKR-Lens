@@ -564,7 +564,10 @@ function section(id){
  document.body.classList.toggle('log',id==='log');
  document.body.classList.toggle('summarizing',id==='tradesSummary');
  $('results').hidden=id!=='tradesSummary';
- if(id==='tradesSummary')loadExchangeRates();
+ if(id==='tradesSummary'){
+  loadExchangeRates();
+  if(statementPeriods.length)showStatement();
+ }
  page=0;$('assetType').value='';$('ticker').value='';$('side').value='';render();window.scrollTo(0,0);
 }
 for(const tab of tabs)tab.onclick=()=>section(tab.id);
@@ -1512,7 +1515,7 @@ function renderAccount(){
  }
  if(previous)selector.value=previous;
  if(selector.selectedIndex<0)selector.selectedIndex=0;
- selector.onchange=()=>{showStatement();loadExchangeRates();renderResults();renderPerformance()};
+ selector.onchange=()=>{loadExchangeRates();showStatement();renderResults();renderPerformance()};
  showStatement();
 }
 function summaryMetric(label,value,title=''){
@@ -1528,23 +1531,29 @@ function summarySplit(left,right,leftColor,rightColor){
 }
 function showStatement(){
  const chain=statementPeriods[$('statementPeriod').selectedIndex];
- const {currency,opening,ending,gain,deposits,withdrawals,forex,realized,latent,nav,paid,received,entries}=activityStatement.summarize(chain);
- const money=value=>currencyMoney(currency,value/100);
- const signed=value=>signedPnL(currency,value/100);
+ const {currency:base,opening,ending,gain,deposits,withdrawals,forex,realized,latent,nav,paid,received,entries}=activityStatement.summarize(chain);
+ const currency=accountCurrency.value,date=chain.at(-1).to;
+ const rate=tradeFx.rateBetween(base,currency,date);
+ const unavailable=tradeFx.loading?'Loading rates…':'Exchange rate unavailable';
+ const amount=(value,format)=>value&&rate===null?unavailable:format(currency,value===0?0:value*rate/100);
+ const money=value=>amount(value,currencyMoney);
+ const signed=value=>amount(value,signedPnL);
+ const conversionTitle=base===currency?'':` title="IBKR totals in ${base}, converted at the exchange rate at the end of the selected period"`;
  const interest=(totals,paidInterest)=>{
   let converted=0,missingRate=false,usesFx=false;
   for(const entry of entries){
    if(entry.type!=='Interest'||!entry.cents||(entry.cents<0)!==paidInterest)continue;
-   usesFx ||= entry.currency!==currency;
-   const rate=tradeFx.rateBetween(entry.currency,currency,entry.date);
+   usesFx ||= entry.currency!==base;
+   const rate=tradeFx.rateBetween(entry.currency,base,entry.date);
    if(rate===null)missingRate=true;
    else converted+=entry.cents*rate;
   }
   const details=Array.from(totals,([unit,value])=>unit+' '+signedMoney(unit,value/100));
   if(missingRate)details.push('Exchange rates unavailable for some transaction dates');
-  else if(usesFx)details.push('Estimated in '+currency+' using transaction-date exchange rates');
+  else if(usesFx)details.push('Estimated in '+base+' using transaction-date exchange rates');
+  if(base!==currency)details.push('Converted to '+currency+' at the end of the selected period');
   const title=details.length?' title="'+escapeText(details.join('\n'))+'"':'';
-  return [signedPnL(currency,missingRate?null:converted/100),title];
+  return [missingRate?unavailable:signed(converted),title];
  };
  const capital=opening+(nav.get('Deposits & Withdrawals')||0);
  const gainPercent=capital>0?`<span class="gainPercent" title="Gain divided by opening NAV plus net deposits">
@@ -1554,7 +1563,7 @@ function showStatement(){
  const flows=showCapital?summaryMetric('Deposits',money(deposits))+
   (withdrawals?summaryMetric('Withdrawals',signed(withdrawals)):''):'';
  $('accountMetrics').innerHTML=`
-  ${summaryLead(summaryMetric('Ending NAV ('+currency+')',money(ending)+gainPercent),flows)}
+  ${summaryLead(summaryMetric('Ending NAV ('+currency+')',money(ending)+gainPercent,conversionTitle),flows)}
   ${summarySplit(capital,gain,'capital',gain<0?'red':'green')}
   <div class="summaryPair">
    ${summaryMetric(showCapital?'Opening NAV + net deposits':'Deposits',money(capital))}
@@ -1570,7 +1579,7 @@ function showStatement(){
  $('navRows').innerHTML=rows.map(([label,value])=>`<dt>${escapeText(label)}</dt><dd>${value}</dd>`).join('');
  $('forexNote').hidden=forex===null;
  $('forexTradeMetric').hidden=forex===null;
- statementForex=forex===null?null:{currency,value:forex,realized,latent,date:chain.at(-1).to};
+ statementForex=forex===null?null:{currency:base,value:forex,realized,latent,date};
  $('forexNote').innerHTML=forex===null?'':`IBKR includes a currency impact of ${signed(forex)} in the figures above, after commissions.`;
  const filter=$('cashFilter');
  filter.onchange=()=>{
@@ -1892,7 +1901,11 @@ function restoreView(){
 restoreView();
 accountCurrency.onchange=()=>{
  saveView();
- if(activeTab==='tradesSummary'){loadExchangeRates();renderResults()}
+ if(activeTab==='tradesSummary'){
+  loadExchangeRates();
+  if(statementPeriods.length)showStatement();
+  renderResults();
+ }
 };
 if(!T.length&&statementPeriods.length)section('tradesSummary');
 loadExchangeRates();
@@ -1988,10 +2001,12 @@ function loadExchangeRates(retry=false){
   const chain=statementPeriods[$('statementPeriod').selectedIndex];
   if(chain){
    const base=chain[0].currency;
+   const closing=chain.at(-1).to;
+   if(base!==target)extra.push({currency:base,date:closing},{currency:target,date:closing});
    const opening=chain[0].nav['Starting Value']?accountPerformance.before(chain[0].from):chain[0].from;
    const units=new Set([base,...T.filter(t=>t.acct===chain[0].acct&&t.date<=chain.at(-1).to).map(t=>t.currency)]);
    for(const currency of units){
-    for(let year=Number(opening.slice(0,4));year<=Number(chain.at(-1).to.slice(0,4));year++){
+    for(let year=Number(opening.slice(0,4));year<=Number(closing.slice(0,4));year++){
      extra.push({currency,date:year+'-01-01'});
     }
    }
@@ -2012,10 +2027,6 @@ function loadExchangeRates(retry=false){
     years.add(year);
     extra.push({currency:target,date});
    }
-  }
-  if(statementForex&&statementForex.currency!==target){
-   const {currency,date}=statementForex;
-   extra.push({currency,date},{currency:target,date});
   }
  }
  const request=tradeFx.load(extra.length?T.concat(extra):T,retry);
