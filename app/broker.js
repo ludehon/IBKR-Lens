@@ -196,7 +196,7 @@ const broker = (() => {
     // Keep cash flows per instrument and replay each account in execution order.
     for (let i = orders.length - 1; i >= 0; i--) {
       const {s, acct, side, q, p, value, fee, date} = orders[i];
-      if (!positions.has(s)) positions.set(s, {accounts: new Map(), grossCash: '0', fees: '0', realized: null});
+      if (!positions.has(s)) positions.set(s, {accounts: new Map(), grossCash: '0', fees: '0', realized: null, entryValue: 0});
       const instrument = positions.get(s);
       const {accounts} = instrument;
       const buy = side === 'BUY';
@@ -212,8 +212,9 @@ const broker = (() => {
       const after = Number(quantity);
       // Include the fee per unit so a reversal splits it between the closing and opening portions.
       const executionBasis = Number(add(value, buy ? fee : '-' + fee)) / units;
-      if (buy ? before < 0 : before > 0) {
-        const closed = Math.min(Math.abs(before), units);
+      const closed = (buy ? before < 0 : before > 0) ? Math.min(Math.abs(before), units) : 0;
+      instrument.entryValue += Number(value) * ((units - closed) / units);
+      if (closed) {
         instrument.realized = (instrument.realized ?? 0) + closed * (executionBasis - position.basis) * Math.sign(before);
       }
       if (!after) {

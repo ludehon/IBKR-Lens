@@ -50,6 +50,8 @@ input::placeholder{color:#8691a6}
 .asset strong,.asset em{display:block;overflow:hidden;text-overflow:ellipsis}
 .asset strong{font-size:14px;letter-spacing:.1px;font-weight:650;color:var(--ink)}
 .asset em{color:var(--gray);font-size:12px;font-style:normal;font-weight:400;margin-top:4px}
+.tickerLine{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+.instrumentReturn{flex:none;color:var(--gray);font-size:12px;font-weight:650;text-align:right}
 .logo{width:34px;height:34px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:1px solid #e6e9f1;background:white}
 .logo img{width:100%;height:100%;min-height:0;padding:8%;object-fit:contain;background:white}
 .logo img:not([hidden])+span{display:none}
@@ -100,12 +102,16 @@ input::placeholder{color:#8691a6}
 #historyVolume{margin:5px 0 0}
 #historyVolume strong{color:var(--ink)}
 #historyPnl:empty{display:none}
-#historyPnl>span{white-space:nowrap}
-:is(#historyPnl,#results,#simulation) .pnlGain{color:#00805a}
-:is(#historyPnl,#results,#simulation) .pnlLoss{color:#c92f48}
-.dark :is(#historyPnl,#results,#simulation) .pnlGain{color:var(--green)}
-.dark :is(#historyPnl,#results,#simulation) .pnlLoss{color:var(--red)}
-.tradeTotals{display:flex;flex-direction:column;gap:4px}
+:is(.historyAmounts,#historyPnl){display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+#historyPnl{column-gap:8px}
+:is(#historyFees,#historyPnl>span){white-space:nowrap}
+.pnlTerm{display:inline-flex;align-items:center;gap:8px}
+.latentPnl{padding:3px 7px;border-radius:5px;background:var(--pale);color:var(--ink);font-weight:600}
+:is(#historyPnl,#results,#simulation,#items) .pnlGain{color:#00805a}
+:is(#historyPnl,#results,#simulation,#items) .pnlLoss{color:#c92f48}
+.dark :is(#historyPnl,#results,#simulation,#items) .pnlGain{color:var(--green)}
+.dark :is(#historyPnl,#results,#simulation,#items) .pnlLoss{color:var(--red)}
+.tradeTotals{display:flex;flex-direction:column;gap:5px}
 .actions{gap:10px}
 select{appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2357657b' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
 .scroll{overflow:auto}
@@ -127,7 +133,7 @@ tbody tr:hover{background:#fafbfe}
 .pagination svg{width:18px;height:18px;stroke-width:2.5}
 #empty:not(:empty),.nothing{padding:42px 12px;color:var(--gray);text-align:center}
 body.log main,body.summarizing main{display:block}
-body.summarizing :is(aside,#market,#choose,#history,#dates){display:none!important}
+body.summarizing :is(aside,#market,#choose,#history){display:none!important}
 body.log #history{margin:0}
 body.log :is(aside,#market,#choose),body:not(.log) #ticker,.mobile,[hidden]{display:none!important}
 dialog{max-width:min(500px,94vw);max-height:88dvh;overflow:auto;color:inherit;padding:26px;width:100%;line-height:1.5}
@@ -192,10 +198,7 @@ main{display:block;padding-block:14px}.top{height:auto;flex-wrap:wrap;gap:0;just
 .tablehead{flex-wrap:wrap;padding:16px 12px}.actions{gap:6px}.actions .box,select{height:32px;font-size:12px}h2{font-size:16px}
 .canvas{height:335px}.canvas text{font-size:11px}.expanded .canvas{height:calc(100dvh - 280px)}.expanded .stack .canvas{height:270px}.caption{font-size:12px}.stack .quote{gap:7px;font-size:12px}
 }
-@media(max-width:415px){#dates i:first-child{display:none}.end{gap:6px}.end .box{font-size:11px}.legend small{display:none}.name strong{font-size:15px}.name{gap:4px}.toggles button{font-size:11px}.brand{font-size:17px}main{padding-block:10px}}
-.asof{font-size:12px;color:var(--gray);white-space:nowrap}
-@media(min-width:801px) and (max-width:950px){.asof{display:none}}
-@media(max-width:415px){#dates svg:first-child{display:none}.asof{font-size:11px}}
+@media(max-width:415px){.end{gap:6px}.end .box{font-size:11px}.legend small{display:none}.name strong{font-size:15px}.name{gap:4px}.toggles button{font-size:11px}.brand{font-size:17px}main{padding-block:10px}}
 .end{gap:12px}
 #about{padding:7px}
 #refresh,#import{height:36px;font-size:13px}
@@ -214,7 +217,7 @@ body:not(.log) #assetType{display:none}
 #drop svg,#browse svg{height:30px;width:30px}
 #drop span,#browse span{font-size:13px;color:var(--gray);font-weight:400}
 #browse:hover{border-color:var(--blue)}
-#welcome,.starting :is(nav,#dates,#refresh,#import,#panel,#content){display:none}
+#welcome,.starting :is(nav,#refresh,#import,#panel,#content){display:none}
 .starting .top{height:68px;padding-block:0}
 .starting .end{width:auto;padding:0}
 .starting main{display:grid;grid-template-columns:1fr;min-height:calc(100dvh - 69px);place-items:center}
@@ -237,15 +240,15 @@ body:not(.log) #assetType{display:none}
 .stack .quote,.order .row{flex-wrap:wrap}
 .log .actions{flex-wrap:wrap}
 @media(max-width:1110px){.top{gap:22px}.end{gap:8px}#refresh span{display:none}.categories button{padding-inline:3px}.tablehead{flex-wrap:wrap}}
-@media(max-width:950px){.top{gap:12px}.end{gap:5px}#about{padding:3px}.brand{font-size:19px;gap:5px}#dates{font-size:12px;padding-inline:7px}.end .box,#import{padding-inline:9px}nav{gap:12px}}
-@media(max-width:800px){.top{gap:10px 0}nav{width:auto;margin:0;height:42px;gap:22px;order:2}.end{width:100%;order:3;justify-content:flex-start;padding-bottom:12px;gap:8px}#dates{margin-right:auto}.notice{margin:12px 0 0}#refresh span{display:inline}.categories button{font-size:13px}}
-@media(max-width:590px){#refresh span,#dates svg{display:none}.end{gap:6px}#import,#dates{font-size:11px;padding-inline:7px;gap:5px}.optionView .title{flex-wrap:wrap}.optionView .name{width:100%}.optionView .modes{width:100%;justify-content:space-between}.optionView .name small{display:block}.optionView .tools{gap:6px}.end .box{padding-inline:6px}.notice>div{padding:9px 10px}.order .label{flex-wrap:wrap}.tablehead{gap:10px}#ticker{max-width:152px}.log .actions{width:100%}#dates{white-space:normal}}
+@media(max-width:950px){.top{gap:12px}.end{gap:5px}#about{padding:3px}.brand{font-size:19px;gap:5px}.end .box,#import{padding-inline:9px}nav{gap:12px}}
+@media(max-width:800px){.top{gap:10px 0}nav{width:auto;margin:0;height:42px;gap:22px;order:2}.end{width:100%;order:3;justify-content:flex-start;padding-bottom:12px;gap:8px}.notice{margin:12px 0 0}#refresh span{display:inline}.categories button{font-size:13px}}
+@media(max-width:590px){#refresh span{display:none}.end{gap:6px}#import{font-size:11px;padding-inline:7px;gap:5px}.optionView .title{flex-wrap:wrap}.optionView .name{width:100%}.optionView .modes{width:100%;justify-content:space-between}.optionView .name small{display:block}.optionView .tools{gap:6px}.end .box{padding-inline:6px}.notice>div{padding:9px 10px}.order .label{flex-wrap:wrap}.tablehead{gap:10px}#ticker{max-width:152px}.log .actions{width:100%}}
 @media(max-width:380px){nav{gap:9px}nav button{font-size:12px;gap:4px}#import svg{display:none}.end{gap:4px}}
 .name strong{overflow:hidden;text-overflow:ellipsis}
 .name{max-width:100%}
 #market .title{flex-wrap:wrap}
 #market .modes{margin-left:auto}
-@media(min-width:801px) and (max-width:1050px){.top{gap:10px}nav button{font-size:13px}.top .brand{font-size:18px}.top .end{gap:4px}#dates{font-size:11px}}
+@media(min-width:801px) and (max-width:1050px){.top{gap:10px}nav button{font-size:13px}.top .brand{font-size:18px}.top .end{gap:4px}}
 
 .canvas{min-height:245px}
 .canvas .sideText{fill:#fff;font-size:11px;font-weight:650;letter-spacing:-.15px}
@@ -344,7 +347,7 @@ body:not(.log) #assetType{display:none}
 #theme:hover{background:var(--pale)}
 #theme .sun,.dark #theme .moon{display:none}
 .dark #theme .sun{display:block}
-@media(min-width:801px) and (max-width:1000px){#dates svg{display:none}.top{gap:12px}.end{gap:4px}}
+@media(min-width:801px) and (max-width:1000px){.top{gap:12px}.end{gap:4px}}
 @media(max-width:590px){#theme{width:25px}#import svg{display:none}}
 :root.dark{
  color-scheme:dark;
@@ -359,9 +362,9 @@ body:not(.log) #assetType{display:none}
 .dark :is(.box:hover,select:hover,.asset:hover,tbody tr:hover){background-color:var(--raised)}
 .dark .seg{background:var(--wash)}
 .dark th{background:#22262e}
-.dark :is(.asset em,.caption,.asof,.rangeCaption,.yearMark span,td time,.holdPlot text){font-weight:500}
+.dark :is(.asset em,.caption,.rangeCaption,.yearMark span,td time,.holdPlot text){font-weight:500}
 @media(min-width:801px){
- .dark :is(.asset em,.asof,th,td time,.categories button){font-size:13px}
+ .dark :is(.asset em,th,td time,.categories button){font-size:13px}
 }
 .dark :is(.seg button,.ranges button,th,dialog p,.foot,.yearMark span,.rangeCaption,.fitLabel,.effect,.legend small),.dark #context{color:var(--gray)}
 .dark .seg button.active,.dark .ranges button.active{background:#364970;color:white;box-shadow:inset 0 0 0 1px #6882b8}

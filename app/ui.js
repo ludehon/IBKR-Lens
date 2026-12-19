@@ -91,37 +91,29 @@ function instrumentPnL(s,{accounts,grossCash,fees,lastTrade}){
  for(const {quantity,basis} of accounts.values())value+=Number(quantity)*(mark-basis);
  return {label,value,title:'Open position at the '+when(date,true)+' close, including entry fees'};
 }
+function pnlColor(value){return value>0?'pnlGain':value<0?'pnlLoss':''}
 function signedPnL(currency,value){
  const rounded=Number(value?.toFixed(2));
  const available=Number.isFinite(rounded);
  const sign=available?Math.sign(rounded):0;
  const amount=available?(sign>0?'+':sign<0?'−':'')+currencyMoney(currency,Math.abs(rounded)):'Unavailable';
- const color=sign>0?'pnlGain':sign<0?'pnlLoss':'';
+ const color=pnlColor(sign);
  return `<strong class="${color}">${amount}</strong>`;
 }
-function pnlAmount(instrument,{label,value,title}){
- return `<span title="${escapeText(pretty(instrument))} · ${title}">${label} ${signedPnL(D[instrument].currency,value)}</span>`;
+function pnlAmount(instrument,{label,value,title},highlight=false){
+ return `<span${highlight?' class="latentPnl"':''} title="${escapeText(pretty(instrument))} · ${title}">${label} ${signedPnL(D[instrument].currency,value)}</span>`;
 }
-function pnlMarkup(orders,primary){
- const s=orders[0]?.s;
- if(!s)return '';
- const mixed=orders.some(t=>t.s!==s);
- const instrument=mixed?primary:s;
- if(mixed&&!orders.some(t=>t.s===instrument))return '';
- const pnl=positionPnLs.get(instrument);
- if(!pnl)return '';
- const amounts=[];
- if(pnl.realized!==null){
-  amounts.push(pnlAmount(instrument,{
-   label:'Total PnL',value:pnl.total,
-   title:pnl.value===null?pnl.title:'Realized and latent PnL combined, after fees'
-  }),pnlAmount(instrument,{
-   label:'Realized',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
-  }));
- }
- amounts.push(pnlAmount(instrument,pnl),
-  `<span title="Fees from all imported orders for ${escapeText(pretty(instrument))}">Total fees <strong>${money(instrument,pnl.fees)}</strong></span>`);
- return amounts.join(', ');
+function pnlMarkup(instrument,pnl){
+ const amount=pnlAmount(instrument,pnl,pnl.open);
+ if(pnl.realized===null)return amount;
+ const total=pnlAmount(instrument,{
+  label:'Total PnL',value:pnl.total,
+  title:pnl.value===null?pnl.title:'Realized and latent PnL combined, after fees'
+ });
+ const realized=pnlAmount(instrument,{
+  label:'Realized',value:pnl.realized,title:'PnL on closed quantities across all imported trades, after fees'
+ });
+ return `${total} <span class="pnlTerm">= ${realized}</span> <span class="pnlTerm">+ ${amount}</span>`;
 }
 const closePrice=(s,p)=>money(s,p,2,D[s].currency==='EUR'?4:2);
 const when=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'});
@@ -141,12 +133,12 @@ function hydrate(){
   const pnl=instrumentPnL(s,position),open=position.accounts.size>0;
   const realized=open?position.realized:null;
   const total=pnl.value===null?null:pnl.value+(realized??0);
-  positionPnLs.set(s,{...pnl,open,realized,total,fees:position.fees});
+  const returnPct=total!==null&&position.entryValue>0?total/position.entryValue*100:null;
+  positionPnLs.set(s,{...pnl,open,realized,total,returnPct,fees:position.fees});
  }
  start=[T.at(-1)?.date||today,today].sort()[0].slice(0,4)+'-01-01';
  end=[today,T[0]?.date||today].sort().at(-1);
  document.body.classList.toggle('starting',!T.length);
- for(const id of ['from','to']){$(id).min=start;$(id).max=end}
  symbols.length=0;
  const count=Object.keys(library.data.reports||{}).length;
  $('pdfCount').hidden=!count;
@@ -317,6 +309,7 @@ function items(){
  const visible=symbols.filter(s=>(category==='All'||group(s)===category)&&(s+' '+names[s]+' '+pretty(s)).toLowerCase().includes(query));
  const rateStatus=$('instrumentRates');
  rateStatus.hidden=true;
+ instrumentSort.title=instrumentSort.selectedOptions[0].title;
  if(instrumentSort.value==='volume'){
   visible.sort((a,b)=>{
    const first=activity.get(a)?.volume,second=activity.get(b)?.volume;
@@ -325,8 +318,28 @@ function items(){
   });
   rateStatus.hidden=!visible.some(s=>activity.get(s)?.volume===null);
   rateStatus.textContent=tradeFx.loading?'Loading USD exchange rates…':'Some instruments lack USD exchange rates';
+ }else if(instrumentSort.value==='pnl'){
+  visible.sort((a,b)=>{
+   const first=positionPnLs.get(a)?.returnPct,second=positionPnLs.get(b)?.returnPct;
+   const hasFirst=Number.isFinite(first),hasSecond=Number.isFinite(second);
+   return hasFirst&&hasSecond?second-first:Number(hasSecond)-Number(hasFirst);
+  });
  }
- $('items').innerHTML=visible.map(s=>`<div class="asset" data-symbol="${s}" data-selected="${selected.includes(s)}"><button class="openAsset" title="Show ${pretty(s)} only · ${D[s].currency}">${logo(s)}<span class="text"><strong>${pretty(s)}</strong><em>${names[s]}</em></span></button><button class="compareAsset" role="checkbox" aria-checked="${selected.includes(s)}" aria-label="Compare ${s}" title="Add or remove from comparison"><span class="check">${icon('check',13)}</span></button></div>`).join('')||'<div class="nothing">No instruments found</div>';
+ $('items').innerHTML=visible.map(s=>{
+  const option=isOption(s),detail=option?contractText(s):names[s];
+  const value=positionPnLs.get(s)?.returnPct;
+  const available=Number.isFinite(value),rounded=available?Number(value.toFixed(2)):0;
+  const result=available?percent(rounded):'—';
+  return `<div class="asset" data-symbol="${s}" data-selected="${selected.includes(s)}">
+   <button class="openAsset" title="Show ${escapeText(pretty(s))} only · ${D[s].currency}">${logo(s)}
+    <span class="text">
+     <span class="tickerLine"><strong>${symbolRoot(s)}</strong><span class="instrumentReturn ${pnlColor(rounded)}" title="Total PnL · ${available?result:'Unavailable'}">${result}</span></span>
+     <em${option?` title="${detail}"`:''}>${detail}</em>
+    </span>
+   </button>
+   <button class="compareAsset" role="checkbox" aria-checked="${selected.includes(s)}" aria-label="Compare ${s}" title="Add or remove from comparison"><span class="check">${icon('check',13)}</span></button>
+  </div>`;
+ }).join('')||'<div class="nothing">No instruments found</div>';
  $('clear').textContent=selected.length?'Clear':'Select all';
  $('choose').innerHTML=icon('list')+'Instruments · '+(selected.length?selected.length+' selected':'Select charts')+icon('down',14);
  $('done').textContent='Show charts ('+selected.length+')';
@@ -495,12 +508,6 @@ function preset(r){
  stopFit();range=r;b=end;a=presetStart(r);
  page=0;render();
 }
-$('dates').onclick=()=>{$('from').value=a;$('to').value=b;$('error').textContent='';$('calendar').showModal()};
-$('dateform').onsubmit=e=>{
- e.preventDefault();if($('from').value>$('to').value){$('error').textContent='Choose an end date on or after the start date.';return}
- stopFit();a=$('from').value;b=$('to').value;range=a===start&&b===end?'All':'';page=0;$('calendar').close();render();
-};
-$('reset').onclick=()=>{$('calendar').close();preset('All')};
 $('about').onclick=()=>$('source').showModal();
 document.addEventListener('click',e=>{let el=e.target.closest('[data-close]');if(el)el.closest('dialog').close()});
 function expand(){full=!full;document.body.classList.toggle('expanded',full);render()}
@@ -537,11 +544,10 @@ function render(){
  mode=selected.length<2?singleScale:layout==='Overlay'?'% Change':'Separate';
  fitDates();
  saveView();
- $('dates').innerHTML=icon('date',16)+when(a,a.slice(0,4)!==b.slice(0,4))+' – '+when(b,true)+icon('down',13);
  table();
  if(activeTab==='log')return;
  syncNavigator();
- let single=selected.length===1,s=selected[0],arr=s?closes(s):[],last=arr.at(-1),first=arr[0];
+ const single=selected.length===1,s=selected[0];
  $('market').querySelector('.foot').hidden=!s;
  $('context').hidden=true;$('market').classList.toggle('optionView',single&&isOption(s));
  if(!s){$('summary').innerHTML='<div class="nothing"><h3>Select an instrument to see its price history</h3>Choose several to compare their performance.</div>';$('plots').innerHTML='';return}
@@ -555,7 +561,8 @@ function render(){
  const head=single?logo(s)+'<strong>'+pretty(s)+'</strong><span class="company">'+names[s]+'</span><small>'+D[s].currency+'</small>':'<strong>Compare</strong><small>'+selected.length+'</small>';
  const seriesLabel=candles?'Daily open, high, low, close':'Daily closing prices';
  const basis=mode==='% Change'?' · Change from first close':'';
- const price=last?`<strong title="Closing price · ${when(last[0],true)}">${closePrice(s,last[1])}</strong> ${delta(change(first[1],last[1]))}<span class="asof">${when(last[0])} close</span>`:'No close available';
+ const last=single?closes(s).at(-1):null;
+ const price=last?`<strong title="Closing price · ${when(last[0],true)}">${closePrice(s,last[1])}</strong>`:'No close available';
  $('summary').innerHTML=`<div class="title"><div class="name">${head}</div><div class="modes">${chartSwitch()}<div class="seg" role="group" aria-label="${single?'Price scale':'Comparison layout'}">${controls}</div><button class="box" id="expand" aria-label="${full?'Exit expanded view':'Expand chart'}">${icon(full?'reduce':'expand')}</button></div></div>
  <div class="tools"><div class="price">${single?price:'<span class="caption">'+(seriesLabel+basis)+'</span>'}</div>
  <div class="ranges">${['1M','3M','6M','YTD',...(start.slice(0,4)!==end.slice(0,4)?['All']:[])].map(r=>`<button data-range="${r}" class="${range===r?'active':''}">${r}</button>`).join('')}</div></div>
@@ -622,7 +629,7 @@ function details(ts){
 function buildPlots(){
  const groups=mode==='Separate'?selected.map(s=>[s]):[selected];
  const plots=groups.map(plotData);
- const rightPadding=Math.max(0,...plots.flatMap(({entryTags})=>entryTags.map(tag=>tag.width+10)));
+ const leftPadding=Math.max(0,...plots.flatMap(({priceTags})=>priceTags.map(tag=>tag.width+10)));
  const sharedDays=candles&&plots.length>1?[...new Set(plots.flatMap(plot=>plot.days))].sort():null;
  $('plots').innerHTML=plots.map(({series:[{s,ps:p}]})=>{
   const l=p.at(-1);
@@ -633,7 +640,7 @@ function buildPlots(){
   guides.forEach((showGuide,i)=>{if(i!==source)showGuide?.(date)});
  };
  const guides=Array.from($('plots').querySelectorAll('.canvas'),(el,i)=>
-  draw(el,plots[i],i,rightPadding,sharedDays,syncGuide));
+  draw(el,plots[i],i,leftPadding,sharedDays,syncGuide));
 }
 // Short cubic handles soften turns without overshooting either daily close.
 function closePath(points){
@@ -678,12 +685,19 @@ function plotData(syms){
  const series=syms.map(s=>({s,ps:closes(s)})),basePrices=Object.fromEntries(series.map(({s,ps})=>[s,ps[0]?.[1]]));
  const num=(s,p)=>pct?change(basePrices[s],p):+p;
  const entries=one&&(!pct||basePrices[S])?averageEntries.get(S)??[]:[];
- const entryTags=entries.map(({side,price})=>{
+ const priceTags=entries.map(({side,price})=>{
   const name=entries.length>1?'AVG '+side.toUpperCase():'AVG';
   const value=money(S,price,1);
   return {name,value,ordinate:num(S,price),width:Math.ceil(7.3*Math.max(name.length,value.length)+10),height:28,
    color:darkMode()?'#bac5da':'#53637f',title:`Average entry price · ${side} · ${value} · Full trade history`};
  });
+ const last=series[0].ps.at(-1);
+ if(one&&last){
+  const [date,close]=last,ordinate=num(S,close);
+  const value=pct?percent(ordinate):closePrice(S,close);
+  priceTags.push({value,ordinate,width:Math.max(50,Math.ceil(7.3*value.length+12)),height:22,
+   color:keyColor(S),date,title:`Closing price · ${closePrice(S,close)} · ${when(date,true)}`});
+ }
  // Overlay copies retain the premium in t.p. Only their plotted ordinate uses the underlying close.
  const trades=marks||tradeVolume?current().flatMap(t=>{
   if(syms.includes(t.s)&&(!pct||basePrices[t.s]))return [t];
@@ -692,10 +706,10 @@ function plotData(syms){
  }):[];
  // Keep an execution date even if its quote is missing.
  const days=[...new Set([...series.flatMap(({ps})=>ps.map(([d])=>d)),...trades.map(t=>t.date)])].sort();
- return {syms,series,pct,num,entryTags,trades,days};
+ return {syms,series,pct,num,priceTags,trades,days};
 }
-function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
- const {syms,series,pct,num,entryTags,trades}=plot;
+function draw(el,plot,id,leftPadding,sharedDays,syncGuide){
+ const {syms,series,pct,num,priceTags,trades}=plot;
  if(syms.length>1&&marks){
   const count=current().length;
   // Quantity labels need extra rows in narrow comparison charts.
@@ -708,10 +722,9 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
  const W=el.clientWidth,H=el.clientHeight;
  if(W<100)return;
  const S=syms[0],one=syms.length===1,showVol=vol&&one,small=W<540;
- const l=12,top=18,base=H-35;
+ const l=Math.max(small?61:74,leftPadding),r=W-12,top=18,base=H-35;
  const A=day(a),B=day(b);
 
- const r=W-Math.max(small?61:74,rightPadding);
  const orders=marks?trades:[];
  // Keep contracts and shares separate, including option overlays.
  const byDay=new Map();
@@ -744,10 +757,10 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
   const bar=daily(S,d);
   if(bar)values.push(...bar.map(p=>num(S,p)));
  }
- if(!values.length&&!trades.length&&!entryTags.length){el.innerHTML='<div class="nothing">No market closes in this range. Choose a wider date range.</div>';return}
+ if(!values.length&&!trades.length&&!priceTags.length){el.innerHTML='<div class="nothing">No market closes in this range. Choose a wider date range.</div>';return}
  if(!values.length&&!orders.length)values.push(...trades.map(t=>Number(t.p)));
  values.push(...groups.map(g=>num(g.under||g.s,signalPrice(g,useBars))));
- values.push(...entryTags.map(tag=>tag.ordinate));
+ values.push(...priceTags.map(tag=>tag.ordinate));
  const wantsLog=logScale&&!pct;
  const logarithmic=wantsLog&&values.every(v=>Number.isFinite(v)&&v>0);
  const scale=logarithmic?Math.log10:v=>v;
@@ -763,18 +776,14 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
  max+=perPixel*upper;min-=perPixel*lower;
  const y=v=>top+(max-scale(v))*plotH/(max-min);
  const ticks=priceTicks(min,max,Math.max(3,Math.floor(plotH/48)),logarithmic);
- const axis=v=>v.toLocaleString('en-US',{maximumSignificantDigits:12})+(pct?'%':'');
+ const axis=v=>{
+  const label=v.toLocaleString('en-US',{maximumSignificantDigits:12})+(pct?'%':'');
+  return label.length*7+10<=l?label:v.toExponential(3)+(pct?'%':'');
+ };
  let svg='',lines='',leaders='',anchors='',pins='',labels='',axes=[];
  const line=(x1,y1,x2,y2,c,w=1,dash='')=>`<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
  const txt=(x,y,v,anchor='middle',c='')=>`<text class="${c}" text-anchor="${anchor}" x="${x}" y="${y}">${v}</text>`;
- const tags=entryTags.slice();
- const last=series[0].ps.at(-1);
- if(one&&last){
-  const ordinate=num(S,last[1]);
-  const value=pct?percent(ordinate):closePrice(S,last[1]).replace(/^[^0-9]+/,'');
-  tags.push({value,ordinate,width:Math.min(W-r-1,Math.max(50,7.3*value.length+12)),height:22,
-   color:keyColor(S),from:x(last[0])});
- }
+ const tags=priceTags.slice();
  tags.sort((a,b)=>b.ordinate-a.ordinate);
  let edge=top;
  for(const tag of tags){
@@ -788,11 +797,11 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
   tag.top=Math.min(tag.top,edge-tag.height);
   edge=tag.top-3;
  }
- const guideEnd=Math.max(r,W-Math.max(0,...tags.map(tag=>tag.width))-8);
- for(const {name,value,color,width,height,y:py,top:tagTop,from=l,title} of tags){
-  const left=W-width,center=tagTop+height/2,tx=left+width/2;
-  labels+=title?`<g role="img" aria-label="${title}"><title>${title}</title>`:'<g>';
-  labels+=line(from,py,guideEnd,py,color,1,'4 3')+line(guideEnd,py,left,center,color)
+ const tagRight=l-8;
+ for(const {name,value,color,width,height,y:py,top:tagTop,date,title} of tags){
+  const left=tagRight-width,center=tagTop+height/2,tx=left+width/2;
+  labels+=`<g role="img" aria-label="${title}"><title>${title}</title>`;
+  labels+=line(date?x(date):r,py,l,py,color,1,'4 3')+line(l,py,tagRight,center,color)
    +`<rect x="${left}" y="${tagTop}" width="${width}" height="${height}" rx="5" fill="${color}"/>`
    +(name?txt(tx,tagTop+11,name,'middle','last entryName'):'')+txt(tx,center+(name?10:4),value,'middle','last')+'</g>';
  }
@@ -802,7 +811,7 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
   if(logarithmic&&previousTickY-py<24)continue;
   previousTickY=py;
   svg+=line(l,py,r,py,tick===0?'#b8c2d6':'#e0e5ef',1,'4 4');
-  if((!pct||tick>=-100)&&tags.every(tag=>py<tag.top-9||py>tag.top+tag.height+9))axes.push(txt(W-3,py+4,axis(tick),'end'))
+  if((!pct||tick>=-100)&&tags.every(tag=>py<tag.top-9||py>tag.top+tag.height+9))axes.push(txt(tagRight,py+4,axis(tick),'end'))
  }
  if(wantsLog)svg+=txt(l,12,logarithmic?'Log scale':'Linear scale · Log scale requires positive prices','start');
  svg+=line(l,base,r,base,'#e1e6f0');
@@ -848,8 +857,8 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
  }
  if(peak){
   svg+=line(l,marketBase,r,marketBase,'#e1e6f0');
-  svg+=txt(W-3,base-tradeHeight/2+4,'Trades','end');
-  if(showVol)svg+=txt(W-3,(marketBase+bottom)/2+4,'Market','end');
+  svg+=txt(tagRight,base-tradeHeight/2+4,'Trades','end');
+  if(showVol)svg+=txt(tagRight,(marketBase+bottom)/2+4,'Market','end');
   const slot=useBars?pitch:width/(B-A+1);
   for(const [d,instruments] of byDay){
    const span=Math.min(14*instruments.size,Math.max(3,slot*.8));
@@ -953,7 +962,7 @@ function draw(el,plot,id,rightPadding,sharedDays,syncGuide){
   const {px,py,dir,half}=pt;
   const left=half+(pt.sessions.length>1?7:0),right=half+(pt.extended?7:0);
   const above=high+(pt.extended?7:0);
-  const minX=left+2,maxX=r-right-1;
+  const minX=l+left+1,maxX=r-right-1;
   const startX=Math.max(minX,Math.min(maxX,px));
   const reach=crowded?200:96;
   const nearby=one&&!useBars&&segments.filter(([x1,,x2])=>x1<startX+reach+right+3&&x2>startX-reach-left-3);
@@ -1412,7 +1421,15 @@ function table(){
  const history=$('history');
  $('historyTitle').innerHTML=(log?'Trade log':'Trade history')+' <small>'+n+'</small>';
  $('historyVolumeTotal').textContent=totalTradeVolume(filtered);
- $('historyPnl').innerHTML=pnlMarkup(filtered,!log&&selected.length===1?selected[0]:undefined);
+ const first=filtered[0]?.s,primary=!log&&selected.length===1?selected[0]:undefined;
+ const instrument=filtered.every(t=>t.s===first)?first:filtered.find(t=>t.s===primary)?.s;
+ const pnl=positionPnLs.get(instrument);
+ $('historyFees').hidden=!pnl;
+ if(pnl){
+  $('historyFees').title='Fees from all imported orders for '+pretty(instrument);
+  $('historyFeesTotal').textContent=money(instrument,pnl.fees);
+ }
+ $('historyPnl').innerHTML=pnl?pnlMarkup(instrument,pnl):'';
  $('historyVolume').hidden=!n;
  $('sort').innerHTML='Date (ET) '+icon(asc?'arrow':'reverse',13);
  history.classList.toggle('withOptions',filtered.some(t=>isOption(t.s)));
@@ -1451,8 +1468,8 @@ function restoreView(){
  let view;
  try{view=JSON.parse(localStorage.getItem(viewKey))}catch{return}
  if(!view||typeof view!=='object')return;
- // The previous default was saved automatically. Only an explicit Library order choice overrides Trade value.
- instrumentSort.value=view.instrumentSort==='library'?'library':'volume';
+ const validSort=Array.from(instrumentSort.options).some(option=>option.value===view.instrumentSort);
+ instrumentSort.value=validSort?view.instrumentSort:'volume';
  if(Array.isArray(view.selected)){
   const valid=[...new Set(view.selected.filter(s=>symbols.includes(s)))];
   if(valid.length||!view.selected.length)selected=valid;
