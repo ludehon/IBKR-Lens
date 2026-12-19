@@ -10,7 +10,7 @@ IBKR Lens runs in the browser. Open `app/index.html` or double-click `Start Trad
 
 ### Account summary
 
-![Account balances, trading PnL, and a Nasdaq-100 benchmark comparison in dark mode](docs/screenshots/account-summary.jpg)
+![Account balances and trading PnL in USD with a Nasdaq-100 benchmark comparison](docs/screenshots/account-summary.png)
 
 ## Getting started
 
