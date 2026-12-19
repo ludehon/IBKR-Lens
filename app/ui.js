@@ -39,7 +39,10 @@ document.addEventListener('load',event=>{
 },true);
 const names={MSFT:'Microsoft',AMZN:'Amazon',GOOG:'Alphabet Class C',NVDA:'NVIDIA',MU:'Micron Technology',PL:'Planet Labs',RKLB:'Rocket Lab',XNAS:'Xtrackers Nasdaq 100',SPYL:'SPDR S&P 500',XEON:'Xtrackers EUR Overnight Rate Swap',IB1T:'iShares Bitcoin ETP'};
 const symbols=[],colors=['#405eef','#ed8a21','#932de6','#078e81','#dd4084','#619126','#986945','#00a6d0','#5242ae','#af591e','#657388'];
-const paths={hold:'M3 3v18h18M6 17V9h5v4h5V5h5',sort:'M7 9l5-5 5 5M7 15l5 5 5-5',bars:'M3 3v18h18M7 16v-5m5 5V5m5 11V8',previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M5 8a8 8 0 0 1 14.5.5m.8-4.3-.8 4.3-4-1.5M19 16a8 8 0 0 1-14.5-.5m-.8 4.3.8-4.3 4 1.5',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
+const paths={
+ wallet:'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-4a2 2 0 1 0 0 4h4',
+ candles:'M6 4v3m0 8v5M4 7h4v8H4zM13 2v3m0 6v6m-2-12h4v6h-4zM20 7v4m0 7v4m-2-11h4v7h-4z',
+ hold:'M3 3v18h18M6 17V9h5v4h5V5h5',sort:'M7 9l5-5 5 5M7 15l5 5 5-5',bars:'M3 3v18h18M7 16v-5m5 5V5m5 11V8',previous:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',upload:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',refresh:'M5 8a8 8 0 0 1 14.5.5m.8-4.3-.8 4.3-4-1.5M19 16a8 8 0 0 1-14.5-.5m-.8 4.3.8-4.3 4 1.5',plot:'M3 3v18h18M6 15l5-6 4 3 6-7',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',info:'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',x:'M5 5l14 14M19 5L5 19',date:'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',down:'M5 9l7 7 7-7',check:'M4 12l5 5L20 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',reduce:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',rise:'M5 18 18 5M6 5h12v12',fall:'M5 5l13 13M6 18h12V6',arrow:'M12 20V4m-7 7 7-7 7 7',reverse:'M12 4v16m-7-7 7 7 7-7',layers:'M3 4h18v6H3zM3 14h18v6H3z'};
 const icon=(i,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${i==='check'?3:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
 const xtrackersLogo='https://etf.deutsche-am.com/globalassets/_-shared/logos/logo_xtrackers-by-deutsche-am_amber-black.svg';
@@ -299,11 +302,14 @@ const change=(f,l)=>f?100*(l/f-1):0;
 function percent(value){
  return (value>0?'+':'')+value.toFixed(2)+'%';
 }
-const delta=n=>`<span class="delta ${n>=0?'up':'down'}">${icon(n>=0?'rise':'fall',14)}${percent(n)}</span>`;
+function delta(n){return `<span class="delta ${n>=0?'up':'down'}">${icon(n>=0?'rise':'fall',14)}${percent(n)}</span>`}
 const dot=s=>`<i class="dot" style="background:${keyColor(s)}"></i>`;
 const tag=side=>`<span class="tag ${side}">${icon(side==='BUY'?'arrow':'reverse',13)}${side==='BUY'?'Buy':'Sell'}</span>`;
+function instrumentType(s){
+ return isOption(s)?'Option':s==='IB1T'?'ETP':group(s)==='ETFs'?'ETF':'Stock';
+}
 function typeTag(s){
- const type=isOption(s)?'Option':s==='IB1T'?'ETP':group(s)==='ETFs'?'ETF':'Stock';
+ const type=instrumentType(s);
  return `<span class="assetBadge t${type}">${type}</span>`;
 }
 const contractText=s=>money(s,D[s].strike,0,3)+' '+(D[s].right==='C'?'Call':'Put')+' · '+when(D[s].expiry,true);
@@ -410,7 +416,7 @@ $('choose').onclick=()=>document.body.classList.add('picking');
 $('done').onclick=()=>document.body.classList.remove('picking');
 // Fixed full-history overview. Keep handles mounted while the selected charts redraw.
 const rail=$('rail'),brush=$('brush'),leftGrip=$('leftGrip'),rightGrip=$('rightGrip');
-let overviewKey='',overviewData,drag=null,rangeFrame=0;
+let overviewKey='',overviewData,rangeFrame=0;
 function januaryDates(lo,hi){
  const dates=[];
  for(let yr=Number(lo.slice(0,4));yr<=Number(hi.slice(0,4));yr++){
@@ -476,56 +482,67 @@ function setWindow(lo,hi){
  syncNavigator();
  if(!rangeFrame)rangeFrame=requestAnimationFrame(()=>{rangeFrame=0;render()});
 }
-function moveWindow(e){
- if(!drag||drag.id!==e.pointerId)return;
- const {lo,hi,x,scale,part}=drag;
- const change=Math.round((e.clientX-x)*scale);
- if(part===leftGrip)setWindow(Math.max(day(start),Math.min(hi,lo+change)),hi);
- else if(part===rightGrip)setWindow(lo,Math.min(day(end),Math.max(lo,hi+change)));
- else{
-  const delta=Math.max(day(start)-lo,Math.min(day(end)-hi,change));
-  setWindow(lo+delta,hi+delta);
+function bindDateNavigator(rail,brush,leftGrip,rightGrip,getBounds,setWindow,gap=0){
+ let drag=null;
+ function moveWindow(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const {lo,hi,x,scale,part,first,last}=drag;
+  const change=Math.round((e.clientX-x)*scale);
+  if(part===leftGrip)setWindow(Math.max(first,Math.min(hi-gap,lo+change)),hi);
+  else if(part===rightGrip)setWindow(lo,Math.min(last,Math.max(lo+gap,hi+change)));
+  else{
+   const delta=Math.max(first-lo,Math.min(last-hi,change));
+   setWindow(lo+delta,hi+delta);
+  }
  }
-}
-rail.onpointerdown=e=>{
- if(drag||e.button!==0)return;
- e.preventDefault();
- const bounds=rail.getBoundingClientRect(),scale=(day(end)-day(start))/bounds.width;
- let part=e.target.closest('[role=slider],#brush'),x=e.clientX;
- if(!part){
-  const pos=day(start)+(x-bounds.left)*scale;
-  part=pos<(day(a)+day(b))/2?leftGrip:rightGrip;
-  x=bounds.left+((part===leftGrip?day(a):day(b))-day(start))/scale;
- }
- if(part!==brush)part.focus({preventScroll:true});
- drag={lo:day(a),hi:day(b),id:e.pointerId,x,scale,part};
- rail.setPointerCapture(e.pointerId);
- rail.classList.toggle('panning',part===brush);
- moveWindow(e);
-};
-rail.onpointermove=moveWindow;
-rail.onpointerup=e=>{moveWindow(e);if(drag?.id===e.pointerId)rail.releasePointerCapture(e.pointerId)};
-rail.onlostpointercapture=rail.onpointercancel=e=>{
- if(drag?.id===e.pointerId){drag=null;rail.classList.remove('panning')}
-};
-for(const el of [leftGrip,rightGrip]){
- el.onkeydown=e=>{
-  const step=e.shiftKey?7:1;
-  const delta={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,PageUp:30,PageDown:-30}[e.key];
-  if(!delta&&!['Home','End'].includes(e.key))return;
+ rail.onpointerdown=e=>{
+  if(drag||e.button!==0)return;
   e.preventDefault();
-  const min=+el.getAttribute('aria-valuemin'),max=+el.getAttribute('aria-valuemax');
-  const next=e.key==='Home'?min:e.key==='End'?max:Math.min(max,Math.max(min,+el.getAttribute('aria-valuenow')+delta));
-  if(el===leftGrip)setWindow(next,day(b));else setWindow(day(a),next);
+  const {first,last,lo,hi}=getBounds();
+  const bounds=rail.getBoundingClientRect(),scale=(last-first)/bounds.width;
+  let part=e.target.closest('[role=slider],.dateBrush'),x=e.clientX;
+  if(!part){
+   const pos=first+(x-bounds.left)*scale;
+   part=pos<(lo+hi)/2?leftGrip:rightGrip;
+   x=bounds.left+((part===leftGrip?lo:hi)-first)/scale;
+  }
+  if(part!==brush)part.focus({preventScroll:true});
+  drag={first,last,lo,hi,id:e.pointerId,x,scale,part};
+  rail.setPointerCapture(e.pointerId);
+  rail.classList.toggle('panning',part===brush);
+  moveWindow(e);
  };
+ rail.onpointermove=moveWindow;
+ rail.onpointerup=e=>{moveWindow(e);if(drag?.id===e.pointerId)rail.releasePointerCapture(e.pointerId)};
+ rail.onlostpointercapture=rail.onpointercancel=e=>{
+  if(drag?.id===e.pointerId){drag=null;rail.classList.remove('panning')}
+ };
+ for(const el of [leftGrip,rightGrip]){
+  el.onkeydown=e=>{
+   const step=e.shiftKey?7:1;
+   const delta={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,PageUp:30,PageDown:-30}[e.key];
+   if(!delta&&!['Home','End'].includes(e.key))return;
+   e.preventDefault();
+   const min=+el.getAttribute('aria-valuemin'),max=+el.getAttribute('aria-valuemax');
+   const next=e.key==='Home'?min:e.key==='End'?max:Math.min(max,Math.max(min,+el.getAttribute('aria-valuenow')+delta));
+   const {lo,hi}=getBounds();
+   if(el===leftGrip)setWindow(next,hi);else setWindow(lo,next);
+  };
+ }
 }
+bindDateNavigator(rail,brush,leftGrip,rightGrip,()=>({first:day(start),last:day(end),lo:day(a),hi:day(b)}),setWindow);
 $('fullRange').onclick=()=>preset('All');
 
-function presetStart(r){
- const d=new Date(end);
- if(r==='All')return start;
- if(r==='YTD')return end.slice(0,4)+'-01-01';
- else{let dom=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-parseInt(r));d.setUTCDate(Math.min(dom,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return [start,d.toISOString().slice(0,10)].sort()[1]}
+function presetStart(r,first=start,last=end){
+ if(r==='All')return first;
+ if(r==='YTD')return last.slice(0,4)+'-01-01';
+ const date=new Date(last);
+ const dayOfMonth=date.getUTCDate();
+ date.setUTCDate(1);
+ date.setUTCMonth(date.getUTCMonth()-parseInt(r,10));
+ const monthEnd=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+ date.setUTCDate(Math.min(dayOfMonth,monthEnd));
+ return [first,date.toISOString().slice(0,10)].sort()[1];
 }
 function preset(r){
  stopFit();range=r;b=end;a=presetStart(r);
@@ -562,7 +579,7 @@ $('markers').onclick=()=>{marks=!marks;render()};
 $('logScale').onclick=()=>{logScale=!logScale;render()};
 function render(){
  if(activeTab==='buyHold'){renderHold();return}
- if(activeTab==='tradesSummary'){renderResults();return}
+ if(activeTab==='tradesSummary'){renderResults();renderPerformance();return}
  const layout=candles?'Separate':lineLayout;
  mode=selected.length<2?singleScale:layout==='Overlay'?'% Change':'Separate';
  fitDates();
@@ -619,7 +636,7 @@ function render(){
   else if(!candles)lineLayout=e.dataset.mode;
   render();
  });
- document.querySelectorAll('[data-range]').forEach(e=>e.onclick=()=>preset(e.dataset.range));
+ $('summary').querySelectorAll('[data-range]').forEach(e=>e.onclick=()=>preset(e.dataset.range));
  document.querySelectorAll('[data-remove]').forEach(e=>e.onclick=()=>toggle(e.dataset.remove));
  const fitSwitch=$('fitSignals');
  fitSwitch.setAttribute('aria-checked',!candles&&fitSignals);
@@ -1264,39 +1281,65 @@ async function renderHold(retry=false){
  }).join('');
 }
 function drawHold(points){
- const el=$('holdTotals').querySelector('.holdPlot'),currency='USD';
- const amount=new Intl.NumberFormat('en-US',{style:'currency',currency});
+ drawComparison($('holdTotals').querySelector('.holdPlot'),points,'USD');
+}
+function drawComparison(el,points,currency,indexName,percentage=false,opening=!!indexName){
+ const account=!!indexName;
+ const series=account
+  ?[{key:'holding',label:indexName,color:'trading'},{key:'trading',label:'Account',color:'holding'}]
+  :[{key:'holding',label:'Index PnL',color:'holding'},{key:'trading',label:'Trading PnL',color:'trading'}];
+ const amount=percentage?{format:percent}:new Intl.NumberFormat('en-US',{style:'currency',currency});
  const width=el.clientWidth, height=222;
  if(points.length===1){
   el.innerHTML='<div class="caption">Valued at the '+when(points[0].date,true)+' close</div>';
   return;
  }
  const first=day(points[0].date),last=day(points.at(-1).date);
- const x=d=>8+(width-16)*(day(d)-first)/(last-first);
+ const axisLeft=account?52:0;
+ const plotLeft=axisLeft+8;
+ const x=d=>plotLeft+(width-8-plotLeft)*(day(d)-first)/(last-first);
  let low=0,high=0;
  for(const {holding,trading} of points){
-  low=Math.min(low,holding,trading);
-  high=Math.max(high,holding,trading);
+  low=Math.min(low,holding??0,trading??0);
+  high=Math.max(high,holding??0,trading??0);
  }
  const pad=Math.max(.01,(high-low)*.08);
  low-=pad;high+=pad;
  const y=v=>16+(height-24)*(high-v)/(high-low);
  const tickLabel=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
  const grid=priceTicks(low,high,5,false).map(v=>`
-  <path d="M0 ${y(v)}h${width}" stroke="${v?'var(--line)':'var(--gray)'}" stroke-dasharray="${v?'3 4':'none'}"/>
-  <text x="0" y="${y(v)-4}">${tickLabel.format(v)}</text>`).join('');
- const line=key=>points.map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p[key]).toFixed(2)).join('');
+  <path d="M${axisLeft} ${y(v)}H${width}" stroke="${v?'var(--line)':'var(--gray)'}" stroke-dasharray="${v?'3 4':'none'}"/>
+  <text x="${account?axisLeft-8:0}" y="${account?y(v)+4:y(v)-4}" text-anchor="${account?'end':'start'}">${tickLabel.format(v||0)}${percentage?'%':''}</text>`).join('');
+ const line=key=>points.filter(p=>p[key]!=null).map((p,i)=>(i?'L':'M')+x(p.date).toFixed(2)+','+y(p[key]).toFixed(2)).join('');
  const intervals=Math.min(last-first,Math.max(1,Math.floor(width/145)));
- const labels=Array.from({length:intervals+1},(_,i)=>{
-  const d=iso(first+Math.round((last-first)*i/intervals));
-  return `<text x="${x(d)}" y="${height+17}" text-anchor="${i===0?'start':i===intervals?'end':'middle'}">${when(d,true)}</text>`;
+ const dates=[];
+ if(account){
+  const startDate=iso(first+Number(opening)),endDate=iso(last);
+  const startMonth=startDate.slice(0,7),endMonth=endDate.slice(0,7);
+  const firstYear=Number(startDate.slice(0,4)),lastYear=Number(endDate.slice(0,4));
+  dates.push(iso(first));
+  for(let year=firstYear;year<=lastYear;year++){
+   const january=year+'-01-01',month=january.slice(0,7);
+   if(month<=startMonth||month>=endMonth)continue;
+   if(x(january)-x(dates.at(-1))>=60&&x(endDate)-x(january)>=80)dates.push(january);
+  }
+  if(endMonth!==startMonth)dates.push(endDate);
+ }else{
+  for(let i=0;i<=intervals;i++)dates.push(iso(first+Math.round((last-first)*i/intervals)));
+ }
+ const monthLabel=new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+ const labels=dates.map((d,i)=>{
+  const px=x(d);
+  const label=account?monthLabel.format(new Date(i===0&&opening?iso(first+1):d)):when(d,true);
+  const anchor=px<40?'start':px>width-40?'end':'middle';
+  return `<text x="${px}" y="${height+17}" text-anchor="${anchor}">${label}</text>`;
  }).join('');
- el.innerHTML=`<svg width="100%" height="${height+24}" role="img" aria-label="Cumulative PnL in ${currency} from ${when(points[0].date,true)} to ${when(points.at(-1).date,true)}">
+ const markers=account?points.filter(p=>p.reported&&p.trading!=null).map(p=>`<circle cx="${x(p.date)}" cy="${y(p.trading)}" r="4" fill="var(--holding)" stroke="var(--surface,white)" stroke-width="1.5"/>`).join(''):'';
+ el.innerHTML=`<svg width="100%" height="${height+24}" role="img" aria-label="${account?'Gain after net deposits':'Cumulative PnL'} in ${percentage?'percent':currency} from ${when(opening?iso(first+1):points[0].date,true)} to ${when(points.at(-1).date,true)}">
   ${grid}${labels}
   <g fill="none" stroke-width="2.4" stroke-linejoin="round">
-   <path d="${line('holding')}" stroke="var(--holding)"/>
-   <path d="${line('trading')}" stroke="var(--trading)" stroke-dasharray="6 4"/>
-  </g><g class="cursor"></g>
+   ${series.map(({key,color})=>`<path d="${line(key)}" stroke="var(--${color})" stroke-dasharray="${color==='trading'?'6 4':'none'}"/>`).join('')}
+  </g>${markers}<g class="cursor"></g>
  </svg><div class="tip"></div>`;
  const tip=el.querySelector('.tip'),cursor=el.querySelector('.cursor');
  el.onpointermove=e=>{
@@ -1307,15 +1350,150 @@ function drawHold(points){
    if(x(points[mid].date)<at)lo=mid+1;else hi=mid;
   }
   if(lo && at-x(points[lo-1].date)<x(points[lo].date)-at)lo--;
-  const {date,holding,trading}=points[lo],px=x(date);
+  const point=points[lo],px=x(point.date);
+  const visible=series.filter(({key})=>point[key]!=null);
   cursor.innerHTML=`<path d="M${px} 0v${height}" stroke="var(--gray)" stroke-dasharray="3 3"/>
-   <circle cx="${px}" cy="${y(holding)}" r="4" fill="var(--holding)"/>
-   <circle cx="${px}" cy="${y(trading)}" r="4" fill="var(--trading)"/>`;
-  tip.innerHTML=`<strong>${when(date,true)}</strong><div>Index PnL · ${amount.format(holding)}</div><div>Trading PnL · ${amount.format(trading)}</div>`;
+   ${visible.map(({key,color})=>`<circle cx="${px}" cy="${y(point[key])}" r="4" fill="var(--${color})"/>`).join('')}`;
+  tip.innerHTML=`<strong>${opening&&!lo?'Opening balance':when(point.date,true)}</strong>`+
+   visible.map(({key,label})=>`<div>${label}${account&&key==='trading'&&!point.reported?' (est.)':''} · ${amount.format(point[key])}</div>`).join('');
   tip.style.display='block';
   tip.style.left=Math.max(0,px+tip.offsetWidth+12>width?px-tip.offsetWidth-12:px+12)+'px';
  };
  el.onpointerleave=()=>{cursor.innerHTML='';tip.style.display='none'};
+}
+
+const performanceIndex=$('performanceIndex');
+performanceIndex.innerHTML=$('holdIndex').innerHTML;
+performanceIndex.onchange=()=>renderPerformance();
+let performanceRequest=0,performanceChart,performancePeriod;
+const performanceStart=$('performanceStart'),performanceEnd=$('performanceEnd');
+const performanceTrack=$('performanceTrack'),performancePresets=$('performancePresets');
+const performanceButtons=performancePresets.querySelectorAll('button');
+let visibleStart=null,visibleEnd=null,performancePreset=null,performanceBounds,overviewPoints;
+function setPerformanceWindow(lo,hi,preset=null){
+ visibleStart=lo===performanceBounds.first?null:iso(lo);
+ visibleEnd=hi===performanceBounds.last?null:iso(hi);
+ performancePreset=preset;
+ drawPerformance();
+}
+bindDateNavigator(performanceTrack,$('performanceBrush'),performanceStart,performanceEnd,
+ ()=>performanceBounds,setPerformanceWindow,1);
+for(const button of performanceButtons){
+ button.onclick=()=>{
+  const {first,last}=performanceBounds;
+  const preset=button.dataset.range;
+  const requested=day(presetStart(preset,iso(first),iso(last)));
+  const lo=requested<=first+1?first:Math.min(requested,last-1);
+  setPerformanceWindow(lo,last,preset);
+ };
+}
+
+function syncPerformanceNavigator(points,showAccount){
+ const first=day(points[0].date),last=day(points.at(-1).date);
+ const lo=visibleStart?day(visibleStart):first,hi=visibleEnd?day(visibleEnd):last;
+ performanceBounds={first,last,lo,hi};
+ const fraction=date=>(date-first)/(last-first);
+ performanceTrack.style.setProperty('--from',100*fraction(lo)+'%');
+ performanceTrack.style.setProperty('--to',100*fraction(hi)+'%');
+ for(const [slider,label,value,min,max] of [
+  [performanceStart,'performanceStartDate',lo,first,hi-1],
+  [performanceEnd,'performanceEndDate',hi,lo+1,last]
+ ]){
+  const formatted=when(iso(value===first?first+1:value),true);
+  $(label).textContent=formatted;
+  slider.setAttribute('aria-valuetext',formatted);
+  slider.setAttribute('aria-valuemin',min);
+  slider.setAttribute('aria-valuemax',max);
+  slider.setAttribute('aria-valuenow',value);
+ }
+ const activePreset=performancePreset??(lo===first&&hi===last?'All':null);
+ for(const button of performanceButtons){
+  const active=button.dataset.range===activePreset;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ }
+ if(overviewPoints===points)return;
+ overviewPoints=points;
+ const seriesKeys=showAccount?['trading','benchmarkPrice']:['benchmarkPrice'];
+ $('performanceOverview').innerHTML=seriesKeys.map(key=>{
+  const series=points.filter(point=>point[key]!=null);
+  if(series.length<2)return '';
+  let min=Infinity,max=-Infinity;
+  for(const point of series){
+   min=Math.min(min,point[key]);
+   max=Math.max(max,point[key]);
+  }
+  const path=series.map(point=>
+   (fraction(day(point.date))*1000).toFixed(2)+','+(32-27*(point[key]-min)/(max-min||1)).toFixed(2)
+  ).join(' ');
+  const color=key==='trading'?'holding':'trading';
+  return `<polyline points="${path}" stroke="var(--${color})" fill="none" stroke-width="1.25" opacity=".72" vector-effect="non-scaling-stroke"/>`;
+ }).join('');
+}
+function drawPerformance(){
+ if(!performanceChart)return;
+ const {points,currency,name,capital,note}=performanceChart;
+ const plot=$('performancePlot'),legend=$('performanceLegend');
+ legend.hidden=performancePresets.hidden=$('performanceRange').hidden=false;
+ syncPerformanceNavigator(points,capital>0);
+ const {lo,hi}=performanceBounds;
+ const from=iso(lo);
+ const range=accountPerformance.comparisonRange(points,from,iso(hi),capital>0);
+ const baseline=range.points[0];
+ const display=range.points.map(point=>({...point,
+  trading:range.account&&point.trading!=null?100*(point.trading-baseline.trading)/capital:null,
+  holding:range.benchmark&&point.benchmarkPrice!=null?change(baseline.benchmarkPrice,point.benchmarkPrice):null
+ }));
+ const trading=display.findLast(point=>point.trading!=null)?.trading;
+ const lastBenchmark=display.findLast(point=>point.holding!=null);
+ const metric=(line,label,value,details='')=>`<span class="legend"${details?' title="'+escapeText(details)+'"':''}><i class="holdKey ${line}"></i>${label} <strong class="${pnlColor(value)}">${percent(value)}</strong></span>`;
+ const closeLabel=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
+ const describeClose=point=>when(point.date,true)+' close: '+closeLabel.format(point.benchmarkPrice);
+ legend.innerHTML=(trading==null?'':metric('holding','Account',trading))+
+  (lastBenchmark?metric('trading',name,lastBenchmark.holding,describeClose(baseline)+' → '+describeClose(lastBenchmark)):'');
+ let accountStatus='';
+ if(capital<=0)accountStatus='Account percentage is unavailable because opening NAV plus net deposits is zero or negative.';
+ else if(range.benchmark&&!range.account)accountStatus='Too few account valuations to show account performance for this range.';
+ else if(range.accountAsOf)accountStatus='Account starting value estimated from the '+when(range.accountAsOf,true)+' valuation.';
+ const requestedStart=lo===performanceBounds.first?iso(lo+1):from;
+ const comparisonStatus=range.start&&range.start>requestedStart
+  ?(range.account?'Both lines start on ':'The benchmark starts on ')+when(range.start,true)+', the first available index close.':'';
+ plot.hidden=trading==null&&!lastBenchmark;
+ const emptyStatus=!accountStatus&&plot.hidden?'No performance data in the selected range.':'';
+ $('performanceNote').textContent=[accountStatus,comparisonStatus,note||emptyStatus].filter(Boolean).join(' ');
+ if(plot.hidden)return;
+ drawComparison(plot,display,currency,name,true,baseline.date===points[0].date);
+}
+async function renderPerformance(retry=false){
+ const request=++performanceRequest;
+ const chain=statementPeriods[$('statementPeriod').selectedIndex];
+ performanceChart=null;
+ $('performance').hidden=!chain;
+ if(!chain)return;
+ const period=chain.map(statement=>statement.id).join('/');
+ if(period!==performancePeriod){
+  performancePeriod=period;
+  visibleStart=visibleEnd=null;
+  performancePreset=null;
+ }
+ const {currency,from}=chain[0];
+ const name=escapeText(performanceIndex.selectedOptions[0].textContent);
+ const account=accountPerformance.account(chain,T,D,tradeFx.rateBetween);
+ const {opening,nav}=activityStatement.summarize(chain);
+ const capital=(opening+(nav.get('Deposits & Withdrawals')||0))/100;
+ function show(points,status){
+  performanceChart={points,currency,name,capital,note:status};
+  drawPerformance();
+ }
+ show(account,'Loading index prices…');
+ const year=Number(from.slice(0,4));
+ const {prices,stale}=await market.benchmark(performanceIndex.value,retry,year);
+ if(request!==performanceRequest||activeTab!=='tradesSummary')return;
+ const points=accountPerformance.withBenchmark(account,prices);
+ const status=points.some(point=>point.benchmarkPrice!=null)
+  ?(stale?'Using cached prices.':'')
+  :'Index prices unavailable for this period. Try Refresh prices.';
+ show(points,status);
 }
 
 function summaryCurrencies(){
@@ -1343,12 +1521,23 @@ function renderAccount(){
  }
  if(previous)selector.value=previous;
  if(selector.selectedIndex<0)selector.selectedIndex=0;
- selector.onchange=()=>{showStatement();loadExchangeRates();renderResults()};
+ selector.onchange=()=>{showStatement();loadExchangeRates();renderResults();renderPerformance()};
  showStatement();
+}
+function summaryMetric(label,value,title=''){
+ return `<div class="summaryMetric"${title}><span>${label}</span><div>${value}</div></div>`;
+}
+function summaryLead(primary,secondary=''){
+ return `<div class="summaryLead">${primary}${secondary?`<div class="summaryExtras">${secondary}</div>`:''}</div>`;
+}
+// Compare magnitudes so a loss remains visible even when the net result is zero.
+function summarySplit(left,right,leftColor,rightColor){
+ const segment=(value,color)=>value?`<i style="flex-grow:${Math.abs(value)};background-color:var(--${color})"></i>`:'';
+ return `<div class="summarySplit" aria-hidden="true">${segment(left,leftColor)}${segment(right,rightColor)}</div>`;
 }
 function showStatement(){
  const chain=statementPeriods[$('statementPeriod').selectedIndex];
- const {currency,opening,ending,gain,deposits,withdrawals,forex,nav,paid,received,entries}=activityStatement.summarize(chain);
+ const {currency,opening,ending,gain,deposits,withdrawals,forex,realized,latent,nav,paid,received,entries}=activityStatement.summarize(chain);
  const money=value=>currencyMoney(currency,value/100);
  const signed=value=>signedPnL(currency,value/100);
  const interest=(totals,paidInterest)=>{
@@ -1367,23 +1556,31 @@ function showStatement(){
   return [signedPnL(currency,missingRate?null:converted/100),title];
  };
  const capital=opening+(nav.get('Deposits & Withdrawals')||0);
- const gainPercent=capital>0?percent(100*gain/capital):'—';
- const gainMetric=`${signed(gain)} <span class="gainPercent" title="Gain divided by opening NAV plus net deposits">(${gainPercent})</span>`;
- const metrics=[
-  ['Ending NAV',money(ending)],['Deposits',money(deposits)],['Gain after net deposits',gainMetric],
-  ['Dividends',signed(nav.get('Dividends')||0)],
-  ['Interest paid',...interest(paid,true)],['Interest received',...interest(received,false)]
- ];
- if(withdrawals)metrics.splice(2,0,['Withdrawals',signed(withdrawals)]);
- $('accountMetrics').innerHTML=metrics.map(([label,value,title=''])=>
-  `<div${title}><span>${label}</span><div>${value}</div></div>`).join('');
+ const gainPercent=capital>0?`<span class="gainPercent" title="Gain divided by opening NAV plus net deposits">
+  ${gain===0?'<span class="delta">0.00%</span>':delta(100*gain/capital)}
+ </span>`:'';
+ const showCapital=opening!==0||withdrawals!==0||capital!==deposits;
+ const flows=showCapital?summaryMetric('Deposits',money(deposits))+
+  (withdrawals?summaryMetric('Withdrawals',signed(withdrawals)):''):'';
+ $('accountMetrics').innerHTML=`
+  ${summaryLead(summaryMetric('Ending NAV ('+currency+')',money(ending)+gainPercent),flows)}
+  ${summarySplit(capital,gain,'capital',gain<0?'red':'green')}
+  <div class="summaryPair">
+   ${summaryMetric(showCapital?'Opening NAV + net deposits':'Deposits',money(capital))}
+   ${summaryMetric('Gain after net deposits',signed(gain))}
+  </div>
+  <div class="summaryStats">
+   ${summaryMetric('Dividends',signed(nav.get('Dividends')||0))}
+   ${summaryMetric('Interest paid',...interest(paid,true))}
+   ${summaryMetric('Interest received',...interest(received,false))}
+  </div>`;
  const rows=[['Starting NAV',money(opening)],...Array.from(nav,([label,value])=>
   [label==='Interest'?'Net interest':label,signed(value)]),['Ending NAV',money(ending)]];
  $('navRows').innerHTML=rows.map(([label,value])=>`<dt>${escapeText(label)}</dt><dd>${value}</dd>`).join('');
  $('forexNote').hidden=forex===null;
  $('forexTradeMetric').hidden=forex===null;
- statementForex=forex===null?null:{currency,value:forex/100,date:chain.at(-1).to};
- $('forexNote').innerHTML=forex===null?'':`IBKR includes forex PnL of ${signed(forex)} in the figures above, after commissions.`;
+ statementForex=forex===null?null:{currency,value:forex,realized,latent,date:chain.at(-1).to};
+ $('forexNote').innerHTML=forex===null?'':`IBKR includes a currency impact of ${signed(forex)} in the figures above, after commissions.`;
  const filter=$('cashFilter');
  filter.onchange=()=>{
   const rows=[];
@@ -1400,21 +1597,72 @@ function showStatement(){
  };
  filter.onchange();
 }
+const instrumentCount=n=>n+' instrument'+(n===1?'':'s');
+function tradeMetric(key,label,rows,format,note=''){
+ const id=key+'ByType';
+ const lines=[];
+ for(const type of ['Stock','ETF','ETP','Option']){
+  const subset=rows.filter(row=>row.type===type);
+  if(!subset.length)continue;
+  lines.push(`<span class="typeLine">
+   <span class="assetBadge t${type}">${type}s</span>
+   <span>${instrumentCount(subset.length)}</span>
+   <b>${format(subset)}</b>
+  </span>`);
+ }
+ const details=lines.length?lines.join(''):'<span>No contributing instruments</span>';
+ return summaryMetric(`<span id="${id}Label">${label}</span>`,
+  `<button class="metricAmount" id="${id}Value" aria-labelledby="${id}Label ${id}Value" aria-describedby="${id}">${format(rows)}</button>
+  <span class="tip typeTip" role="tooltip" popover="auto" id="${id}">
+   <b>${label.split(' · ')[0]} by instrument type</b>
+   ${details}${note?`<span class="typeNote">${note}</span>`:''}
+  </span>`);
+}
+function bindMetricTips(){
+ for(const button of document.querySelectorAll('.metricAmount')){
+  const tip=button.nextElementSibling;
+  const metric=button.closest('.summaryMetric, #forexTradeValue');
+  const show=()=>{
+   tip.showPopover();
+   const rect=button.getBoundingClientRect();
+   const card=button.closest('.tradeSummaryTotals').getBoundingClientRect();
+   const center=rect.left+rect.width/2;
+   const left=Math.max(card.left+8,Math.min(center-tip.offsetWidth/2,card.right-tip.offsetWidth-8));
+   const above=metric.getBoundingClientRect().top-tip.offsetHeight-10;
+   const below=rect.bottom+10;
+   const placeBelow=above<8||button.closest('.summaryLead')&&below+tip.offsetHeight<=innerHeight-8;
+   tip.style.left=Math.max(8,Math.min(left,innerWidth-tip.offsetWidth-8))+'px';
+   tip.style.top=Math.max(8,Math.min(placeBelow?below:above,innerHeight-tip.offsetHeight-8))+'px';
+  };
+  metric.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
+  metric.onpointerleave=e=>{if(e.pointerType==='mouse'&&!button.matches(':focus-visible'))tip.hidePopover()};
+  button.onfocus=()=>{if(button.matches(':focus-visible'))show()};
+  button.onclick=show;
+  button.onblur=()=>tip.hidePopover();
+ }
+}
+function dismissMetricTip(){
+ if(activeTab==='tradesSummary')document.querySelector('.typeTip:popover-open')?.hidePopover();
+}
+window.addEventListener('scroll',dismissMetricTip);
+window.addEventListener('resize',dismissMetricTip);
+
 function resultTotals(currency,rows){
  const available=rows.filter(row=>row.cents!==null);
  const winners=available.filter(row=>row.cents>0),losers=available.filter(row=>row.cents<0);
- const amount=(list,field='cents')=>{
-  if(!available.length)return '—';
-  const cents=list.reduce((sum,row)=>sum+(field==='cents'?row.cents:toCents(row[field]??0)),0);
-  return signedPnL(currency,cents/100);
- };
- const count=list=>list.length+' instrument'+(list.length===1?'':'s');
- return `<div class="pnlGroup">
-  <div><span>${available.length<rows.length?'Partial net':'Net'} PnL (${currency})</span>${amount(available)}</div>
-  <div><span>Realized PnL</span>${amount(available,'realized')}</div>
-  <div><span>Latent PnL</span>${amount(available,'latent')}</div>
-  <div><span>Gains · ${count(winners)}</span>${amount(winners)}</div>
-  <div><span>Losses · ${count(losers)}</span>${amount(losers)}</div>
+ const sum=(list,field='cents')=>list.reduce((total,row)=>total+(field==='cents'?row.cents:toCents(row[field])),0);
+ const missing=rows.length-available.length;
+ const note=missing?'Missing valuations for '+instrumentCount(missing)+'. These are excluded from PnL.':'';
+ const metric=(key,label,list,field)=>tradeMetric(key,label,list,
+  subset=>available.length?signedPnL(currency,sum(subset,field)/100):'—',note);
+ const netLabel=(missing?'Partial net':'Net')+' PnL ('+currency+')';
+ const components=metric('realized','Realized PnL',available.filter(row=>row.realized!==null),'realized')+
+  metric('latent','Latent PnL',available.filter(row=>row.latent!==null),'latent');
+ return `${summaryLead(metric('net',netLabel,available),components)}
+ ${summarySplit(sum(winners),sum(losers),'green','red')}
+ <div class="summaryPair">
+  ${metric('gains','Gains · '+instrumentCount(winners.length),winners)}
+  ${metric('losses','Losses · '+instrumentCount(losers.length),losers)}
  </div>`;
 }
 let sortColumn='total',sortDirection=-1;
@@ -1464,43 +1712,62 @@ function renderTradeSummary(){
  const currency=accountCurrency.value;
  const unavailable=tradeFx.loading?'Loading rates…':'Unavailable';
  const convert=(value,rate)=>value===0?0:rate===null||value===null?null:value*rate;
- let fees=0,volume=0,missingFees=false,missingVolume=false;
- const instruments=[];
+ const bySymbol=new Map();
  for(const [s,pnl] of positionPnLs){
-  const source=D[s].currency;
-  const rate=tradeFx.rateBetween(source,currency,today);
+  const rate=tradeFx.rateBetween(D[s].currency,currency,today);
   const total=convert(pnl.total,rate);
-  const fee=convert(Number(pnl.fees),rate);
-  if(fee===null)missingFees=true;
-  else fees+=fee;
-  instruments.push({
+  const {trades,volume}=activity.get(s);
+  bySymbol.set(s,{
+   type:instrumentType(s),trades,volume:currency==='USD'?volume:0,
+   fees:convert(Number(pnl.fees),rate),
    cents:total===null?null:toCents(total),
    realized:pnl.open?convert(pnl.realized,rate):total,
    latent:pnl.open?convert(pnl.value,rate):null
   });
  }
- if(currency==='USD'){
-  volume='0';
-  for(const stats of activity.values()){
-   if(stats.volume===null)missingVolume=true;
-   else volume=broker.addAmounts(volume,stats.volume);
-  }
- }else{
+ // USD activity already carries exact trade-date totals. Other currencies need each order's rate.
+ if(currency!=='USD'){
   for(const order of T){
+   const row=bySymbol.get(order.s);
    const value=convert(Number(order.value),tradeFx.rateBetween(order.currency,currency,order.date));
-   if(value===null)missingVolume=true;
-   else volume+=value;
+   row.volume=row.volume===null||value===null?null:row.volume+value;
   }
  }
+ const instruments=Array.from(bySymbol.values());
+ const moneyTotal=field=>list=>{
+  if(list.some(row=>row[field]===null))return unavailable;
+  const total=field==='volume'&&currency==='USD'
+   ?list.reduce((sum,row)=>broker.addAmounts(sum,row.volume),'0')
+   :list.reduce((sum,row)=>sum+row[field],0);
+  return currencyMoney(currency,total);
+ };
  if(statementForex){
-  const {currency:source,value,date}=statementForex;
-  const converted=convert(value,tradeFx.rateBetween(source,currency,date));
-  $('forexTradeValue').innerHTML=converted===null?unavailable:signedPnL(currency,converted);
+  const {currency:source,value,date,realized,latent}=statementForex;
+  const rate=tradeFx.rateBetween(source,currency,date);
+  const display=cents=>{
+   if(cents===null)return 'Unavailable';
+   const converted=convert(cents/100,rate);
+   return converted===null?unavailable:signedPnL(currency,converted);
+  };
+  // IBKR reports realized forex separately. The residual is not a measured investment-only return.
+  const investment=realized===null?null:value-realized;
+  const note=realized===null
+   ?'Re-import the statements with IBKR’s Realized &amp; Unrealized Performance Summary to see the breakdown.'
+   :'The estimate subtracts realized forex PnL from total currency impact. It can include other currency effects.';
+  $('forexTradeValue').innerHTML=`<button class="metricAmount" aria-describedby="forexTip">${display(value)}</button>
+   <span class="tip typeTip" id="forexTip" role="tooltip" popover="auto">
+    <b>Currency impact (${currency}) · ${when(date,true)}</b>
+    <span class="forexLine">Currency transactions (realized) <b>${display(realized)}</b></span>
+    <span class="forexLine">Investment impact (est.) <b>${display(investment)}</b></span>
+    <span class="typeNote">${note}</span>
+    ${latent? `<span class="typeNote">Unrealized forex at period end is ${display(latent)}.</span>`:''}
+   </span>`;
  }
  $('pnlTotals').innerHTML=instruments.length?resultTotals(currency,instruments):'';
- $('tradeStats').innerHTML=`<div><span>Traded volume (${currency})</span><strong>${missingVolume?unavailable:currencyMoney(currency,volume)}</strong></div>
-  <div><span>Total fees</span><strong>${missingFees?unavailable:currencyMoney(currency,fees)}</strong></div>
-  <div><span>Trades</span><strong>${T.length.toLocaleString('en-US')}</strong></div>`;
+ $('tradeStats').innerHTML=tradeMetric('volume','Traded volume ('+currency+')',instruments,moneyTotal('volume'))+
+  tradeMetric('fees','Total fees',instruments,moneyTotal('fees'))+
+  tradeMetric('trades','Trades',instruments,list=>list.reduce((sum,row)=>sum+row.trades,0).toLocaleString('en-US'));
+ bindMetricTips();
 }
 function renderResults(){
  renderTradeSummary();
@@ -1583,7 +1850,7 @@ $('export').onclick=()=>{
  const link=document.createElement('a');link.download='Trades_'+a+'_'+b+'.csv';link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 let resizing;
-window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(activeTab==='buyHold'&&holdPoints)drawHold(holdPoints);if(activeTab==='charts'&&selected.length){syncNavigator();buildPlots()}},80)});
+window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(activeTab==='buyHold'&&holdPoints)drawHold(holdPoints);if(activeTab==='tradesSummary')drawPerformance();if(activeTab==='charts'&&selected.length){syncNavigator();buildPlots()}},80)});
 const viewKey='tradelens.view.v1';
 let lastSavedView;
 function saveView(){
@@ -1730,9 +1997,16 @@ function loadExchangeRates(retry=false){
   const chain=statementPeriods[$('statementPeriod').selectedIndex];
   if(chain){
    const base=chain[0].currency;
+   const opening=chain[0].nav['Starting Value']?accountPerformance.before(chain[0].from):chain[0].from;
+   const units=new Set([base,...T.filter(t=>t.acct===chain[0].acct&&t.date<=chain.at(-1).to).map(t=>t.currency)]);
+   for(const currency of units){
+    for(let year=Number(opening.slice(0,4));year<=Number(chain.at(-1).to.slice(0,4));year++){
+     extra.push({currency,date:year+'-01-01'});
+    }
+   }
    for(const statement of chain){
     for(const {type,currency,date,cents} of statement.entries){
-     if(type==='Interest'&&cents&&currency!==base)extra.push({currency,date},{currency:base,date});
+     if(type!=='Deposits & Withdrawals'&&cents&&currency!==base)extra.push({currency,date},{currency:base,date});
     }
    }
   }
@@ -1748,7 +2022,7 @@ function loadExchangeRates(retry=false){
     extra.push({currency:target,date});
    }
   }
-  if(statementForex?.value&&statementForex.currency!==target){
+  if(statementForex&&statementForex.currency!==target){
    const {currency,date}=statementForex;
    extra.push({currency,date},{currency:target,date});
   }
@@ -1766,6 +2040,7 @@ function loadExchangeRates(retry=false){
  if(!request)return;
  request.then(()=>{
   if(statementPeriods.length)showStatement();
+  if(activeTab==='tradesSummary')renderPerformance();
   activity=tradeActivity();items();if(activeTab==='buyHold')renderHold();else table();
  });
 }
@@ -1881,7 +2156,7 @@ async function refreshPrices(prefix='',warn=false,options){
  finally{working(false)}
 }
 $('importPrices').onclick=openPriceFiles;
-$('refresh').onclick=()=>{loadExchangeRates(true);items();if(activeTab==='buyHold')renderHold(true);else table();refreshPrices()};
+$('refresh').onclick=()=>{loadExchangeRates(true);items();if(activeTab==='tradesSummary')renderPerformance(true);if(activeTab==='buyHold')renderHold(true);else table();refreshPrices()};
 function prepareImport(){
  if(full)expand();
  document.body.classList.remove('picking');

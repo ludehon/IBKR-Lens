@@ -53,6 +53,25 @@ const activityStatement = (() => {
     return {from: iso(match[1]), to: iso(match[2] || match[1])};
   }
 
+  function forexDetails(tables) {
+    for (const [section, lines] of tables) {
+      if (!/^Realized (?:&|and) Unrealized Performance Summary(?: in Base)?$/.test(section)) continue;
+      const row = lines.find(line => line.startsWith('Total Forex '));
+      if (!row) continue;
+      // Optional cost adjustment, then two sets of four PnL columns and a subtotal, then overall total.
+      const fields = row.split(/\s+/).slice(2);
+      if (![11, 12].includes(fields.length)) continue;
+      const data = fields.slice(-11);
+      if (!data.every(v => /^-?[\d,]+(?:\.\d+)?$/.test(v))) continue;
+      const values = data.map(cents);
+      const realized = values[4], latent = values[9];
+      const reconciles = i => Math.abs(values.slice(i, i+4).reduce((a,b) => a+b, 0) - values[i+4]) <= 2;
+      if (values.every(Number.isSafeInteger) && reconciles(0) && reconciles(5) &&
+          Math.abs(realized + latent - values[10]) <= 1) return {realized, latent};
+    }
+    return null;
+  }
+
   function accountTotals(tables) {
     const nav = {};
     for (const line of tables.get('NAV') || []) {
@@ -83,7 +102,7 @@ const activityStatement = (() => {
     }
     const performance = tables.get('Mark-to-Market Performance Summary') || [];
     const forex = performance.find(line => line.startsWith('Total Forex '));
-    return {nav, deposits, withdrawals, forex: forex ? cents(forex.split(' ').at(-1)) : null};
+    return {nav, deposits, withdrawals, forexDetails: forexDetails(tables), forex: forex ? cents(forex.split(' ').at(-1)) : null};
   }
 
   function cashEntries(tables) {
@@ -219,6 +238,8 @@ const activityStatement = (() => {
     return typeof acct === 'string' && /^[a-f0-9]{24}$/.test(acct) &&
       typeof currency === 'string' && currencyCode.test(currency) &&
       typeof from === 'string' && typeof to === 'string' && broker.validDate(from) && broker.validDate(to) && from <= to &&
+      (statement.forexDetails == null || (Number.isSafeInteger(statement.forexDetails.realized) &&
+        Number.isSafeInteger(statement.forexDetails.latent))) &&
       (forex === null || Number.isSafeInteger(forex)) &&
       Number.isSafeInteger(deposits) && Number.isSafeInteger(withdrawals) &&
       nav && Number.isSafeInteger(nav['Starting Value']) && Number.isSafeInteger(nav['Ending Value']) &&
@@ -281,7 +302,10 @@ const activityStatement = (() => {
     const opening = first.nav['Starting Value'], ending = last.nav['Ending Value'];
     const gain = ending - opening - (nav.get('Deposits & Withdrawals') || 0);
     const forex = chain.every(s => s.forex !== null) ? chain.reduce((sum, s) => sum + s.forex, 0) : null;
-    return {currency: first.currency, opening, ending, gain, deposits, withdrawals, forex, nav, paid, received, entries};
+    // Realized amounts cover each period. Unrealized PnL is a closing snapshot.
+    const realized = chain.every(s => s.forexDetails) ? chain.reduce((sum,s) => sum + s.forexDetails.realized, 0) : null;
+    const latent = last.forexDetails?.latent ?? null;
+    return {realized, latent, currency: first.currency, opening, ending, gain, deposits, withdrawals, forex, nav, paid, received, entries};
   }
 
   return {collect, parse, valid, periods, summarize};

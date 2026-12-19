@@ -57,6 +57,8 @@ const library = (() => {
       db.reports ??= {};
       const {id, orders, statement} = report;
       if (db.reports[id]) {
+        const saved = db.reports[id].statement;
+        if (saved && !saved.forexDetails && statement?.forexDetails) saved.forexDetails = statement.forexDetails;
         return {added: 0, duplicates: orders.length, symbols: [], name: db.reports[id].name, activity: !!statement};
       }
       for (const order of orders) order.sources = [id];

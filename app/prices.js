@@ -2,7 +2,7 @@ const market = (() => {
   const listed = asset => /^[A-Z0-9][A-Z0-9.-]{0,40}$/.test(asset.symbol);
   const day = 86400;
   const firstYear = () => Math.min(new Date().getFullYear(), Number(library.data.orders.at(-1)?.date.slice(0, 4) || Infinity));
-  const historyStart = () => Date.UTC(firstYear(), 0, 1) / 1000;
+  const historyStart = (year = firstYear()) => Date.UTC(year, 0, 1) / 1000;
   const tomorrow = () => (Math.floor(Date.now() / 1000 / day) + 1) * day;
 
   function url(asset, site = 'query1', begin = historyStart(), end = tomorrow()) {
@@ -11,7 +11,7 @@ const market = (() => {
       '?interval=1d&period1=' + begin + '&period2=' + end;
   }
 
-  function quotes(asset, result, after = '') {
+  function quotes(asset, result, after = '', year = firstYear()) {
     const {meta, timestamp = [], indicators} = result;
     if (meta.symbol.toUpperCase() !== asset.symbol || meta.currency !== asset.currency ||
         (meta.instrumentType === 'OPTION') !== (asset.group === 'Options')) return null;
@@ -22,7 +22,6 @@ const market = (() => {
     if (!bars || !Array.isArray(timestamp)) return null;
     const prices = {}, vol = {}, ohlc = {};
     const round = n => Number.isFinite(n) && n > 0 ? Number(n.toFixed(n < 100 ? 5 : 4)) : null;
-    const year = firstYear();
     for (const [i, stamp] of timestamp.entries()) {
       const close = round(bars.close[i]);
       if (!close || !Number.isFinite(stamp)) continue;
@@ -40,9 +39,9 @@ const market = (() => {
     return {prices, vol, ohlc};
   }
 
-  async function fetchQuotes(asset, fullHistory) {
+  async function fetchQuotes(asset, fullHistory, year = firstYear()) {
     const after = fullHistory ? '' : Object.keys(asset.prices).sort().at(-1) || '';
-    const begin = after ? Math.max(historyStart(), Date.parse(after) / 1000 + day) : historyStart();
+    const begin = after ? Math.max(historyStart(year), Date.parse(after) / 1000 + day) : historyStart(year);
     const end = after && asset.expiry ? Math.min(tomorrow(), Date.parse(asset.expiry) / 1000 + day) : tomorrow();
     if (begin >= end) return {prices: {}, vol: {}, ohlc: {}};
     for (const site of ['query1','query2']) {
@@ -53,7 +52,7 @@ const market = (() => {
         });
         if (!response.ok || Number(response.headers.get('Content-Length')) > 10000000) continue;
         const data = await response.json();
-        const series = quotes(asset, data.chart.result[0], after);
+        const series = quotes(asset, data.chart.result[0], after, year);
         if (series && (after || Object.keys(series.prices).length)) return series;
       } catch {
         // Try the second Yahoo host, then retain existing prices.
@@ -64,8 +63,8 @@ const market = (() => {
 
   // Keep benchmark history separate from imported instruments and trade backups.
   const benchmarks = new Map();
-  async function benchmark(symbol, retry = false) {
-    const key = 'tradelens.index.v1.' + symbol + '.' + firstYear();
+  async function benchmark(symbol, retry = false, year = firstYear()) {
+    const key = 'tradelens.index.v1.' + symbol + '.' + year;
     if (!retry && benchmarks.has(key)) return benchmarks.get(key);
     const request = (async () => {
       let cached;
@@ -75,7 +74,7 @@ const market = (() => {
       if (!retry && Object.keys(prices).length && Date.now() - cached.checked < 6 * 3600000) {
         return {prices};
       }
-      const result = await fetchQuotes({symbol, currency: 'USD'}, true);
+      const result = await fetchQuotes({symbol, currency: 'USD'}, true, year);
       if (!result || !Object.keys(result.prices).length) return {prices, stale: true};
       const next = {...prices, ...result.prices};
       try { localStorage.setItem(key, JSON.stringify({prices: next, checked: Date.now()})); } catch {}

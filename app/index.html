@@ -17,10 +17,11 @@
 <button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF<span id="pdfCount" hidden></span></button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
 </div></header>
 <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
-<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Activity Statements, Trade Confirmation PDFs or one TradeLens library (.json)</span></div></div>
+<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Activity Statement PDFs or one TradeLens library (.json)</span></div></div>
 <div class="notice" hidden><div><span id="notice" role="status"></span><button aria-label="Dismiss" id="dismiss"><i data-i="x"></i></button></div></div>
 <dialog id="importer"><div class="row"><h2>Import IBKR reports</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
-<p>Choose English IBKR <strong>Activity Statements</strong> or <strong>Trade Confirmation Reports</strong> with selectable text. Full Activity Statements include account balances and cash activity.</p>
+<p>Choose English IBKR Activity Statements with selectable text. Full Activity Statements include account balances and cash activity.</p>
+<p>In the IBKR Client Portal, go to <strong>Performance &amp; Reports &rsaquo; Statements &rsaquo; Activity Statement</strong>. Select the period you want to import and download the statement as a PDF in English.</p>
 <button id="browse"><i data-i="upload"></i><strong>Drop PDFs here or browse</strong><span>Up to 35 MB each</span></button>
 <p>TradeLens skips duplicate orders and refreshes daily prices automatically.</p>
 <h3 id="reportsTitle">PDFs in use</h3>
@@ -43,7 +44,7 @@
 <button id="firstImport" disabled>
 <i data-i="upload"></i>
 <strong>Drag and drop your files here</strong>
-<span>IBKR Activity Statements or Trade Confirmation PDFs<br>Up to 35 MB each, or one TradeLens library (.json)</span>
+<span>IBKR Activity Statement PDFs<br>Up to 35 MB each, or one TradeLens library (.json)</span>
 <span class="primary">Browse files</span>
 </button>
 </section>
@@ -87,11 +88,13 @@
 <section id="results" hidden aria-label="Account summary">
 <div id="summaryCards">
 <section class="card" id="accountSummary" hidden>
-<div class="tablehead row"><h2>IBKR account</h2><select id="statementPeriod" aria-label="Account statement period"></select></div>
+<div class="tablehead row"><h2><i data-i="wallet"></i>IBKR account</h2>
+<label class="periodPicker"><i data-i="date"></i><select id="statementPeriod" aria-label="Account statement period"></select></label></div>
 <div id="accountMetrics"></div>
-<details id="navDetail"><summary>Change in NAV</summary><dl id="navRows"></dl>
+<div class="accountDetails">
+<details id="navDetail"><summary>Change in NAV<i data-i="down"></i></summary><dl id="navRows"></dl>
 <p class="caption" id="forexNote" hidden></p></details>
-<details id="cashDetail"><summary>Cash activity <small id="cashCount"></small></summary>
+<details id="cashDetail"><summary>Cash activity <small id="cashCount"></small><i data-i="down"></i></summary>
 <div class="row"><label for="cashFilter">Show</label><select id="cashFilter">
 <option value="">All transactions</option><option>Deposits &amp; Withdrawals</option><option>Dividends</option>
 <option>Interest paid</option><option>Interest received</option><option>Withholding Tax</option>
@@ -99,17 +102,45 @@
 <div class="scroll"><table aria-label="Cash transactions in original currencies">
 <thead><tr><th>Date</th><th>Transaction</th><th>Amount</th></tr></thead>
 <tbody id="cashRows"></tbody></table></div></details>
+</div>
 </section>
 <div class="card tradeSummaryTotals">
-<h2 class="tablehead" id="tradeHeading">All imported trades</h2>
+<h2 class="tablehead" id="tradeHeading"><i data-i="candles"></i>All imported trades</h2>
 <div id="pnlTotals"></div>
-<div id="tradeStats"></div>
+<div id="tradeStats" class="summaryStats"></div>
 <div class="row" id="forexTradeMetric" hidden>
-<div><strong>Forex PnL</strong></div>
+<div><strong>Currency impact</strong></div>
 <div id="forexTradeValue"></div>
 </div>
 </div>
 </div>
+<section class="card" id="performance" aria-labelledby="performanceTitle" hidden>
+<div class="tablehead row">
+<h2 id="performanceTitle">Gain after net deposits</h2>
+<label class="caption">Compare with <select id="performanceIndex"></select></label>
+</div>
+<div class="row performanceToolbar">
+ <div id="performanceLegend"></div>
+ <div id="performancePresets" class="ranges" role="group" aria-label="Performance range presets" hidden>
+  <button data-range="1M" aria-label="1 month" aria-pressed="false">1M</button>
+  <button data-range="3M" aria-label="3 months" aria-pressed="false">3M</button>
+  <button data-range="6M" aria-label="6 months" aria-pressed="false">6M</button>
+  <button data-range="YTD" aria-label="Year to date" aria-pressed="false">YTD</button>
+  <button id="performanceFullRange" data-range="All" aria-label="Full range" aria-pressed="false">All</button>
+ </div>
+</div>
+<div class="holdPlot" id="performancePlot"></div>
+<div id="performanceRange" class="dateNavigator" role="group" aria-label="Performance date range" hidden>
+ <div id="performanceTrack" class="dateRail">
+  <svg id="performanceOverview" class="dateOverview" viewBox="0 0 1000 37" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div id="performanceBrush" class="dateBrush" title="Drag to move the selected range"></div>
+  <div id="performanceStart" class="grip gripStart" role="slider" tabindex="0" aria-label="Start date" title="Drag to change the start date"></div>
+  <div id="performanceEnd" class="grip gripEnd" role="slider" tabindex="0" aria-label="End date" title="Drag to change the end date"></div>
+ </div>
+ <div class="rangeCaption"><span><span id="performanceStartDate"></span> – <span id="performanceEndDate"></span></span></div>
+</div>
+<div class="caption" id="performanceNote" role="status"></div>
+</section>
 <div class="card breakdown">
 <div class="tablehead row"><h2>PnL by instrument <small id="pnlCount"></small></h2></div>
 <div class="scroll"><table aria-label="Profit and loss by instrument">
@@ -130,15 +161,15 @@
 <div hidden><label class="fitLabel" title="Start at the earliest selected trade and keep the latest prices in view"><input type="checkbox" id="fitTrades" autocomplete="off">Fit to trades</label></div>
 <div id="summary"></div>
 <div id="context" hidden></div><div id="plots"></div>
-<div id="navigator" role="group" aria-label="Chart date range">
- <div id="rail">
-  <svg id="overview" viewBox="0 0 1000 37" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div id="navigator" class="dateNavigator" role="group" aria-label="Chart date range">
+ <div id="rail" class="dateRail">
+  <svg id="overview" class="dateOverview" viewBox="0 0 1000 37" preserveAspectRatio="none" aria-hidden="true"></svg>
   <div id="yearTicks" aria-hidden="true"></div>
-  <div id="brush" title="Drag to move the selected range"></div>
-  <div id="leftGrip" class="grip" role="slider" tabindex="0" aria-label="Start date" title="Drag to change the start date"></div>
-  <div id="rightGrip" class="grip" role="slider" tabindex="0" aria-label="End date" title="Drag to change the end date"></div>
+  <div id="brush" class="dateBrush" title="Drag to move the selected range"></div>
+  <div id="leftGrip" class="grip gripStart" role="slider" tabindex="0" aria-label="Start date" title="Drag to change the start date"></div>
+  <div id="rightGrip" class="grip gripEnd" role="slider" tabindex="0" aria-label="End date" title="Drag to change the end date"></div>
  </div>
- <div class="rangeCaption"><span id="rangeReadout"><span id="leftDate"></span> – <span id="rightDate"></span></span><button id="fullRange">Full range</button></div>
+ <div class="rangeCaption"><span id="rangeReadout"><span id="leftDate"></span> – <span id="rightDate"></span></span><button id="fullRange" class="dateFullRange">Full range</button></div>
 </div>
 <div class="foot row"><div class="tradeKeys"><div id="key"></div><span id="optKey" hidden title="Option markers use the underlying closing price for the trade date."><i></i>Options at daily close</span></div><div class="toggles"><button role="switch" id="optionSwitch" aria-checked="true" hidden>Options<b></b></button><button role="switch" id="volume" aria-checked="false">Market volume<b></b></button><button role="switch" id="tradeVolume" aria-checked="true" title="Show your daily buys and sells in bars below the chart">Trade volume<b></b></button><button role="switch" id="fitSignals" aria-checked="true" title="Anchor trades to the daily close">Fit signals<b></b></button><button role="switch" id="markers" aria-checked="true">Trades<b></b></button><span id="logScaleControl"><button role="switch" id="logScale" aria-checked="false">Log scale<b></b></button></span></div></div>
 </section>
@@ -172,7 +203,7 @@
 <p>Each row represents one order at its reported price, including any partial fills. Times are Eastern. Gross value and fees use the statement’s rounded order amounts. The chart uses trade dates. On an underlying chart, purple diamonds mark option orders at the underlying’s closing price on the trade date. Hover or select one for the premium. In a combined comparison, a selected contract uses its own line. On separate charts, orders can appear on both lines and count once in trade history. In line mode, Fit signals anchors markers to the daily close. Switch it off to plot execution prices. Candle markers use the execution price within the daily range and the nearest end of the wick for trades outside it. When daily price data is unavailable, markers use execution prices. Same-day orders on the same side use a quantity-weighted average. A rising sun marks pre-market trades and a crescent moon marks after-hours trades. Both appear when a group includes both sessions. Standard hours apply for US listings (9:30 am–4 pm Eastern) or German .DE listings (9 am–5:30 pm Berlin). Special trading days and early closes are not included. Hover for individual prices and Eastern times. Select a marker to see each order.</p>
 <p>AVG shows the quantity-weighted entry price of the open position based on all imported trades. It excludes fees and uses the instrument’s trading currency.</p>
 <p>PnL and total fees use all imported orders for the instrument and appear in its trading currency. Realized PnL uses the average entry cost of closed quantities and deducts their entry and exit fees. Latent PnL values the remaining position at the latest saved close against its average entry cost, including its share of entry fees. Total PnL combines both amounts for partially closed positions and shows the realized amount for fully closed positions. The instrument list divides total PnL after fees by the gross value of quantities that opened or added to positions.</p>
-<p>All imported trades shows totals in the account currency selected in the top bar. PnL and fees use the latest available Frankfurter rates. Traded volume adds gross buys and sells at trade-date rates. Forex PnL uses the rate at the end of the selected statement period. Gains and losses group instruments by their net result. Instruments without a complete valuation still count toward trades, volume and fees.</p>
+<p>All imported trades shows totals in the account currency selected in the top bar. PnL and fees use the latest available Frankfurter rates. Traded volume adds gross buys and sells at trade-date rates. Currency impact uses the rate at the end of the selected statement period. Gains and losses group instruments by their net result. Instruments without a complete valuation still count toward trades, volume and fees.</p>
 <h3>Daily prices · Yahoo Finance and IBKR</h3>
 <p>Activity Statements fill gaps in price history with trade-day closes and statement-end prices for open positions.</p>
 <p class="priceSource"></p>
@@ -189,5 +220,6 @@
 <script src="prices.js"></script>
 <script src="fx.js"></script>
 <script src="hold.js"></script>
+<script src="performance.js"></script>
 <script src="ui.js"></script>
 </body></html>

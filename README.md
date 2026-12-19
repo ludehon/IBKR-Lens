@@ -6,7 +6,13 @@ On first use, drag your existing `TradeLens/library.json` onto the page or selec
 
 Use the full, single-account **Activity Statement** for deposits, dividends, interest and the NAV breakdown in **Account summary**. The account period selector combines consecutive statements when the account, base currency and boundary balances match. Overlapping periods can be viewed individually. Cash transactions and gross interest use the original currencies. The NAV breakdown uses IBKR’s base-currency totals. The trading views use all imported orders, with statement closes filling gaps in market prices.
 
-The top-bar **Account currency** selector sets the display currency for **All imported trades**. The choice is saved in this browser. PnL and fees use the latest exchange rates, volume uses trade-date rates, and forex PnL uses the selected statement’s ending rate. Imported orders retain their original currencies.
+The top-bar **Account currency** selector sets the display currency for **All imported trades**. The choice is saved in this browser. PnL and fees use the latest exchange rates, volume uses trade-date rates, and currency impact uses the selected statement’s ending rate. Hover over **Currency impact** to see realized currency transactions and estimated investment impact. The estimate subtracts realized forex PnL from IBKR’s mark-to-market forex total and can include other currency effects. Imported orders retain their original currencies.
+
+### Gain after net deposits
+
+In **Account summary**, the graph above **PnL by instrument** uses the selected Activity Statement period and its base currency. Dots show cumulative gain at statement boundaries, calculated as NAV less opening NAV and net deposits. Between statements, TradeLens estimates gains from imported positions, trades, fees, available closes and cash income. It assumes trade cash and income convert at transaction-date rates. Missing history, currency balances and statement adjustments can affect estimates. Each statement close resets the line to the reported result.
+
+Choose **Nasdaq-100** (default), **S&P 500** or **MSCI World (URTH ETF)** to compare gains. Both lines start at 0% on the first available benchmark close in the selected range. TradeLens estimates the account baseline from the latest available valuation when the account has no mark on that date. The benchmark shows the percentage change in closing price in its quoted currency and excludes dividends. **Refresh prices** retries unavailable index data. The account line remains visible without an index.
 
 ## Manage imported PDFs
 

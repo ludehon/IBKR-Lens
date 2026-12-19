@@ -113,3 +113,27 @@ test('only consecutive statements for the same account with matching balances co
   assert.equal(combined.length, 1);
   assert.equal(activityStatement.summarize(combined[0]).gain, 40);
 });
+
+test('forex details backfill on duplicate import and only the final latent balance carries forward', async () => {
+  const {library, activityStatement} = await openLibrary();
+  const lines = ['Activity Statement', 'January 1, 2025 - January 31, 2025', 'Account U123', 'Base Currency EUR'];
+  const tables = new Map([
+    ['NAV', ['Starting Value 0.00', 'Ending Value 0.00']],
+    ['Cash Report', ['Base Currency Summary']],
+    ['Mark-to-Market Performance Summary', ['Total Forex 12.34']]
+  ]);
+  const parse = () => activityStatement.parse(lines, tables, library.data.salt);
+  const old = {...report('a'), ...await parse()};
+  await library.importPDF(old);
+  assert.equal(activityStatement.summarize([old.statement]).realized, null);
+  tables.set('Realized & Unrealized Performance Summary', [
+    'Total Forex 0.00 10.00 -1.00 0.00 0.00 9.00 0.00 -2.50 0.00 0.00 -2.50 6.50'
+  ]);
+  await library.importPDF({...old, ...await parse()});
+  const saved = library.data.reports[old.id].statement;
+  const summary = activityStatement.summarize([saved, {...saved, forexDetails: {realized: 100, latent: 300}}]);
+  assert.equal(summary.realized, 1000);
+  assert.equal(summary.latent, 300);
+  assert.equal(summary.forex, 2468);
+  assert.equal(saved.forexDetails.latent, -250);
+});
