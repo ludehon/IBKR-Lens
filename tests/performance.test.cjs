@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 
 const code = ['broker', 'activity', 'performance'].map(name =>
   readFileSync(join(__dirname, '../app', name + '.js'), 'utf8')).join('\n');
-const {account, withBenchmark, comparisonRange} = runInNewContext(code + '\naccountPerformance');
+const {account, withBenchmark, comparisonRange, accountReturns, riskStats, compareRisk} = runInNewContext(code + '\naccountPerformance');
 const date = n => '2025-01-' + String(n).padStart(2, '0');
 const usd = () => 1;
 const flow = (n, cents, currency = 'USD', type = 'Deposits & Withdrawals') =>
@@ -85,4 +85,77 @@ test('benchmark keeps its range when there is no usable account baseline', () =>
   assert.equal(result.benchmark,true);
   assert.equal(result.start,date(1));
   assert.deepEqual(Array.from(result.points),[points[0],points[2]]);
+});
+
+test('risk returns adjust for dated transfers and use actual closing NAV at boundaries', () => {
+  const chain = [
+    statement(2,3,0,9900,10000,-2000,[flow(2,5000,'EUR'),flow(3,-2000)]),
+    statement(4,6,9900,10890)
+  ];
+  const points = [1,2,3,6].map((n,i)=>({date:date(n),trading:[0,10,19,28.9][i]}));
+  const returns = accountReturns(points,chain,c=>c==='EUR'?2:1);
+  assert.equal(returns[0].value,0.1);
+  assert.equal(returns[1].value,9/110);
+  assert.ok(Math.abs(returns[2].value-0.1)<1e-12);
+  const missing = accountReturns(points,chain,c=>c==='EUR'?null:1);
+  assert.equal(missing[0].value,null);
+  assert.equal(missing[2].value,returns[2].value);
+});
+
+test('risk stats include weekends before Monday, skip gaps and reset peaks for the range', () => {
+  const returns = [[2,3,0.1],[3,6,-0.1],[6,8,-0.2]].map(([a,b,value])=>
+    ({start:date(a),date:date(b),value}));
+  const stats = riskStats(returns,date(2),date(8));
+  assert.equal(stats.count,2);
+  assert.ok(Math.abs(stats.volatility-Math.sqrt(0.02))<1e-12);
+  assert.ok(Math.abs(stats.drawdown+0.28)<1e-12);
+  assert.equal(stats.best.date,date(3));
+  assert.equal(stats.worst.date,date(6));
+  const sparse = riskStats(returns,date(6),date(8));
+  assert.equal(sparse.count,0);
+  assert.equal(sparse.best,null);
+  assert.ok(Math.abs(sparse.drawdown+0.2)<1e-12);
+  assert.equal(riskStats(returns,date(2),date(3)).volatility,null);
+});
+
+test('annualized ratios use sample volatility and downside across all observed days', () => {
+  const returns = [0.03,-0.01,0.01].map((value,i)=>({start:date(6+i),date:date(7+i),value}));
+  const stats = riskStats(returns,date(6),date(9));
+  assert.ok(Math.abs(stats.sharpe-Math.sqrt(252)/2)<1e-12);
+  assert.ok(Math.abs(stats.sortino-Math.sqrt(252*3))<1e-12);
+  const single = riskStats(returns,date(7),date(8));
+  assert.equal(single.sharpe,null);
+  assert.equal(single.sortino,null);
+  const steady = riskStats(returns.map(r=>({...r,value:0.01})),date(6),date(9));
+  assert.equal(steady.sharpe,null);
+  assert.equal(steady.sortino,null);
+});
+
+test('benchmark risk uses the same dates, range and annualization as account risk', () => {
+  const returns = [0.4,0.02,-0.01,0.3].map((value,i)=>({start:date(6+i),date:date(7+i),value}));
+  const points = [100,102,100.98,130].map((benchmarkPrice,i)=>({date:date(7+i),benchmarkPrice}));
+  const result = compareRisk(returns,points,date(6),date(9));
+  assert.equal(result.start,date(7));
+  assert.equal(result.end,date(9));
+  assert.equal(result.account.count,2);
+  assert.equal(result.benchmark.count,2);
+  for (const key of ['volatility','sharpe','sortino','drawdown']) {
+    assert.ok(Math.abs(result.account[key]-result.benchmark[key])<1e-10,key);
+  }
+  assert.equal(result.benchmark.best.date,date(8));
+  assert.equal(result.benchmark.worst.date,date(9));
+  const fallback = compareRisk(returns,points,date(6),date(7));
+  assert.equal(fallback.benchmark,null);
+  assert.equal(fallback.account.best.value,0.4);
+});
+
+test('missing index closes preserve compounded drawdown without fabricating daily returns', () => {
+  const returns = [-0.1,-0.2,0.04].map((value,i)=>({start:date(6+i),date:date(7+i),value}));
+  const points = [100,null,80,81].map((benchmarkPrice,i)=>({date:date(6+i),benchmarkPrice}));
+  const {account,benchmark} = compareRisk(returns,points,date(6),date(9));
+  assert.equal(account.count,1);
+  assert.equal(benchmark.count,1);
+  assert.equal(benchmark.volatility,null);
+  assert.ok(Math.abs(account.drawdown+0.28)<1e-12);
+  assert.ok(Math.abs(benchmark.drawdown+0.2)<1e-12);
 });

@@ -641,3 +641,18 @@ body:not(.log) #assetType{display:none}
  #simulation .pnlGroup>div:first-child strong{grid-column:1;grid-row:2}
  #simulation .pnlGroup>div:first-child span:last-child{grid-column:2;grid-row:2}
 }
+
+#accountRisk{padding-bottom:16px}
+#riskStats{table-layout:fixed;white-space:normal;font-variant-numeric:tabular-nums}
+#riskStats :is(th,td){padding:10px var(--inset);overflow-wrap:anywhere}
+#riskStats th:first-child{width:37%}
+#riskStats tbody th{background:transparent;color:var(--gray);font-size:13px;font-weight:500}
+#riskStats td{font-weight:600;font-size:14px}
+#riskStats .holdKey{display:inline-block;vertical-align:middle;margin-right:7px}
+#riskStats small{display:inline-block;color:var(--gray);font-size:12px;font-weight:450;margin-left:10px;white-space:nowrap}
+#riskNote{margin:12px var(--inset) 0;line-height:1.5}
+@media(max-width:600px){
+ #riskStats :is(th,td){padding-inline:8px}
+ #riskStats small{display:block;margin:3px 0 0;font-size:11px}
+ #riskStats .holdKey{display:block;margin:0 0 5px auto}
+}

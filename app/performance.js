@@ -120,5 +120,94 @@ const accountPerformance = (() => {
     return {points: aligned, account: true, benchmark: true, start, accountAsOf};
   }
 
-  return {account, withBenchmark, comparisonRange, before};
+  function accountReturns(points, chain, rate) {
+    const flows = chain.flatMap(s => s.entries).filter(e => e.type === transfers)
+      .sort((a,b) => a.date.localeCompare(b.date));
+    const closes = new Map(chain.map(s => [s.to, s.nav['Ending Value'] / 100]));
+    let balance = chain[0].nav['Starting Value'] / 100, next = 0;
+    return points.slice(1).map(({date, trading}, i) => {
+      const start = points[i].date;
+      // Deposits are available for the day. Same-day withdrawals leave at close.
+      let withdrawal = 0;
+      while (next < flows.length && flows[next].date <= date) {
+        const e = flows[next++];
+        const amount = e.cents / 100 * (rate(e.currency, chain[0].currency, e.date) ?? NaN);
+        if (e.date === date && amount < 0) withdrawal += amount;
+        else balance += amount;
+      }
+      const gain = trading - points[i].trading;
+      const value = balance > 0 ? gain / balance : null;
+      balance = closes.get(date) ?? (balance + gain + withdrawal);
+      return {start, date, value};
+    });
+  }
+
+  function riskStats(returns, from, to) {
+    let count = 0, mean = 0, squares = 0, downsideSquares = 0, best = null, worst = null;
+    let wealth = 1, peak = 1, drawdown = null, incomplete = false;
+    for (const r of returns) {
+      if (r.start < from || r.date > to) continue;
+      if (!Number.isFinite(r.value) || r.value < -1) {
+        if (drawdown !== null) incomplete = true;
+        continue;
+      }
+      wealth *= 1 + r.value;
+      peak = Math.max(peak, wealth);
+      drawdown = Math.min(drawdown ?? 0, wealth / peak - 1);
+      // Only count consecutive weekdays, including Friday to Monday.
+      const weekday = new Date(r.date).getUTCDay();
+      const days = (Date.parse(r.date) - Date.parse(r.start)) / day;
+      if (!weekday || weekday === 6 || (days !== 1 && !(weekday === 1 && days <= 3))) continue;
+      const delta = r.value - mean;
+      mean += delta / ++count;
+      squares += delta * (r.value - mean);
+      if (r.value < 0) downsideSquares += r.value ** 2;
+      if (!best || r.value > best.value) best = r;
+      if (!worst || r.value < worst.value) worst = r;
+    }
+    const volatility = count > 1 ? Math.sqrt(squares / (count - 1)) : null;
+    // Zero risk-free rate and target. Positive days contribute zero downside.
+    const downside = count > 1 ? Math.sqrt(downsideSquares / count) : null;
+    const sharpe = volatility > 0 ? Math.sqrt(252) * mean / volatility : null;
+    const sortino = downside > 0 ? Math.sqrt(252) * mean / downside : null;
+    return {count, volatility, sharpe, sortino, drawdown: incomplete ? null : drawdown, best, worst};
+  }
+
+  function compareRisk(returns, points, from, to) {
+    const prices = new Map();
+    for (const {date, benchmarkPrice} of points) {
+      if (Number.isFinite(benchmarkPrice) && benchmarkPrice > 0) prices.set(date, benchmarkPrice);
+    }
+    const accountIntervals = [], benchmarkIntervals = [];
+    let start = null, growth = 1;
+    for (const r of returns) {
+      if (r.start < from || r.date > to) continue;
+      if (!Number.isFinite(r.value) || r.value < -1) {
+        start = null;
+        growth = 1;
+        continue;
+      }
+      if (!start && prices.has(r.start)) start = r.start;
+      if (!start) continue;
+      // Compound across unmatched marks for drawdown. Never invent daily closes.
+      if (!prices.has(r.date)) {
+        growth *= 1 + r.value;
+        continue;
+      }
+      const value = start === r.start ? r.value : growth * (1 + r.value) - 1;
+      accountIntervals.push({start, date:r.date, value});
+      benchmarkIntervals.push({start, date:r.date, value:prices.get(r.date) / prices.get(start) - 1});
+      start = null;
+      growth = 1;
+    }
+    if (!accountIntervals.length) return {account:riskStats(returns, from, to), benchmark:null};
+    const account = riskStats(accountIntervals, from, to);
+    const benchmark = riskStats(benchmarkIntervals, from, to);
+    if (accountIntervals.some((r,i) => i && r.start !== accountIntervals[i-1].date)) {
+      account.drawdown = benchmark.drawdown = null;
+    }
+    return {account, benchmark, start:accountIntervals[0].start, end:accountIntervals.at(-1).date};
+  }
+
+  return {account, withBenchmark, comparisonRange, before, accountReturns, riskStats, compareRisk};
 })();

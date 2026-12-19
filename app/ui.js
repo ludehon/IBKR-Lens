@@ -1430,6 +1430,31 @@ function syncPerformanceNavigator(points,showAccount){
   return `<polyline points="${path}" stroke="var(--${color})" fill="none" stroke-width="1.25" opacity=".72" vector-effect="non-scaling-stroke"/>`;
  }).join('');
 }
+function drawRisk({returns,points,name},from,to){
+ const {account,benchmark,start,end}=accountPerformance.compareRisk(returns,points,from,to);
+ const format=value=>value==null?'—':(100*value).toFixed(2)+'%';
+ const dayMetric=r=>r?percent(100*r.value)+'<small>'+when(r.date,true)+'</small>':'—';
+ const rows=[
+  ['Annualized volatility',s=>format(s.volatility==null?null:s.volatility*Math.sqrt(252))],
+  ['Daily volatility',s=>format(s.volatility)],
+  ['Sharpe ratio',s=>s.sharpe?.toFixed(2)??'—'],
+  ['Sortino ratio',s=>s.sortino?.toFixed(2)??'—'],
+  ['Max drawdown',s=>format(s.drawdown)],
+  ['Best day',s=>dayMetric(s.best)],
+  ['Worst day',s=>dayMetric(s.worst)]
+ ];
+ $('riskStats').innerHTML=`<thead><tr><th scope="col">Risk &amp; return</th>
+  <th scope="col"><i class="holdKey holding"></i>Account</th>
+  <th scope="col"><i class="holdKey trading"></i>${name}</th></tr></thead>
+  <tbody>${rows.map(([label,render])=>`<tr><th scope="row">${label}</th>
+   <td>${render(account)}</td><td>${benchmark?render(benchmark):'—'}</td></tr>`).join('')}</tbody>`;
+ const period=benchmark?'Shared valuations from '+when(start,true)+' to '+when(end,true):'Account only · No matching benchmark interval';
+ $('riskNote').textContent=period+' · '+account.count+' daily return'+(account.count===1?'':'s')+
+  (account.count<2?' · Volatility and ratios need at least two daily returns.':
+   ' · Ratios annualized using 252 trading days and a 0% risk-free rate and target.'+
+   ([account,benchmark].some(s=>s&&s.sharpe==null)?' Sharpe is undefined with zero volatility.':'')+
+   ([account,benchmark].some(s=>s&&s.sortino==null)?' Sortino is undefined without negative returns.':''));
+}
 function drawPerformance(){
  if(!performanceChart)return;
  const {points,currency,name,capital,note}=performanceChart;
@@ -1438,6 +1463,7 @@ function drawPerformance(){
  syncPerformanceNavigator(points,capital>0);
  const {lo,hi}=performanceBounds;
  const from=iso(lo);
+ drawRisk(performanceChart,from,iso(hi));
  const range=accountPerformance.comparisonRange(points,from,iso(hi),capital>0);
  const baseline=range.points[0];
  const display=range.points.map(point=>({...point,
@@ -1479,10 +1505,11 @@ async function renderPerformance(retry=false){
  const {currency,from}=chain[0];
  const name=escapeText(performanceIndex.selectedOptions[0].textContent);
  const account=accountPerformance.account(chain,T,D,tradeFx.rateBetween);
+ const returns=accountPerformance.accountReturns(account,chain,tradeFx.rateBetween);
  const {opening,nav}=activityStatement.summarize(chain);
  const capital=(opening+(nav.get('Deposits & Withdrawals')||0))/100;
  function show(points,status){
-  performanceChart={points,currency,name,capital,note:status};
+  performanceChart={points,currency,name,capital,returns,note:status};
   drawPerformance();
  }
  show(account,'Loading index prices…');

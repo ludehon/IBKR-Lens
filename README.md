@@ -14,6 +14,12 @@ In **Account summary**, the graph above **PnL by instrument** uses the selected 
 
 Choose **Nasdaq-100** (default), **S&P 500** or **MSCI World (URTH ETF)** to compare gains. Both lines start at 0% on the first available benchmark close in the selected range. TradeLens estimates the account baseline from the latest available valuation when the account has no mark on that date. The benchmark shows the percentage change in closing price in its quoted currency and excludes dividends. **Refresh prices** retries unavailable index data. The account line remains visible without an index.
 
+The table below the chart compares the account with the selected benchmark over matching valuation dates. Changing the index can change the account sample. The table shows the shared period and daily return count. If no intervals match, it shows account metrics alone. Each account return divides the gain since the prior valuation by the prior NAV adjusted for transfers. Deposits count at the start of the day and withdrawals at the end. Foreign transfers use transaction-date rates. These estimates can differ from the chart, which divides gains by opening NAV plus net deposits for the whole statement period.
+
+Daily volatility is the sample standard deviation of daily returns. Annualized volatility multiplies it by √252. Both need at least two observations. Volatility and best and worst days skip missing weekdays, including market holidays, and allow weekends before Monday. Max drawdown measures the largest peak-to-trough decline in compounded returns across available valuations, including longer intervals. Sparse data can hide declines between observations.
+
+Sharpe and Sortino use a 0% risk-free rate and a 0% target return, respectively. Both multiply the mean daily return by √252. Sharpe divides that result by daily volatility. Sortino divides it by downside deviation, the root mean square of daily losses across all observed days, with gains counted as zero. A dash indicates fewer than two observations or a zero denominator.
+
 ## Manage imported PDFs
 
 Choose **Import PDF** to see the reports in use. The badge counts distinct PDFs. Each entry shows its filename, import time, trade dates and order count. Importing the same file under another name keeps the original entry. Overlapping reports share matching orders, which count only once in the dashboard.
