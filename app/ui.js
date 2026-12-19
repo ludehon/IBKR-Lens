@@ -1965,7 +1965,7 @@ async function removeReport(report){
  const {id,name,unique,total}=report;
  const shared=total-unique;
  const activityMessage=report.statement?'This removes the statement’s account and cash details. ':'';
- if(busy||!confirm('Remove “'+name+'” from TradeLens?\n\n'+activityMessage+orderCount(unique)+' will be removed.'+
+ if(busy||!confirm('Remove “'+name+'” from IBKR Lens?\n\n'+activityMessage+orderCount(unique)+' will be removed.'+
   (shared?' '+orderCount(shared)+' will remain in the library.':'')+' The original PDF will stay on disk.'))return;
  working(true);
  try{
@@ -2068,7 +2068,7 @@ function openFiles(files){
  if(busy)return notice('An update is in progress. Drop the files again when it finishes.',true);
  if(!files.some(file=>/\.json$/i.test(file.name)))return ingest(files);
  if(files.length!==1){
-  notice('Open one TradeLens library at a time, then add your PDF reports.',true);
+  notice('Open one saved library at a time, then add your PDF reports.',true);
   return;
  }
  restoreLibrary(files[0]);
@@ -2085,7 +2085,7 @@ async function restoreLibrary(file){
   else if(result.added)showImported(result.symbols);
   if(statementPeriods.length)section('tradesSummary');
   notice('Library opened · '+T.length+' orders across '+symbols.length+' instruments.');
- }catch(error){notice(error instanceof SyntaxError?'Choose a valid TradeLens library (.json).':error.message,true)}
+ }catch(error){notice(error instanceof SyntaxError?'Choose a valid library (.json).':error.message,true)}
  finally{working(false)}
 }
 
@@ -2119,7 +2119,7 @@ $('savedPrices').onchange=$('priceFiles').onchange=async event=>{
   const {updated,issues}=await market.loadFiles(files);
   updateLibrary();
   notice('Prices updated for '+updated+' instruments.'+(issues.length?' Could not match Yahoo data from '+issues.join(', ')+'.':''),!!issues.length);
- }catch(error){notice(error instanceof SyntaxError?'Choose a TradeLens library.json or backup.':error.message,true)}
+ }catch(error){notice(error instanceof SyntaxError?'Choose a library.json or backup.':error.message,true)}
  finally{working(false)}
 };
 async function refreshPrices(prefix='',warn=false,options){

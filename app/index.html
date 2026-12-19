@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TradeLens · Trade explorer</title>
+<title>IBKR Lens</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://proxy.cors.dev https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://proxy.cors.dev https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
 <script src="theme.js"></script>
+<link rel="icon" type="image/png" href="tradelens-logo.png">
 <link rel="stylesheet" href="ui.css"></head>
 <body class="starting">
 <header><div class="top">
-<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#435beb"/><path d="M8 24v-6m7 9V12m7 10V9m6 8v-6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></svg>TradeLens</div>
+<div class="brand"><img src="tradelens-logo.png" width="35" height="35" alt="">IBKR Lens</div>
 <nav><button id="charts" class="active" aria-current="page"><i data-i="plot"></i>Charts</button><button id="log"><i data-i="list"></i>Trade log</button><button id="tradesSummary"><i data-i="bars"></i>Account summary</button></nav>
 <div class="end">
 <select id="accountCurrency" aria-label="Account currency" title="Account currency for All imported trades" autocomplete="off">
@@ -17,19 +18,19 @@
 <button id="refresh" class="box" title="Refresh daily closes"><i data-i="refresh"></i><span>Refresh prices</span></button><button class="primary" id="import"><i data-i="upload"></i>Import PDF<span id="pdfCount" hidden></span></button><button id="theme" aria-label="Dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button id="about" title="Data sources" aria-label="Data sources"><i data-i="info"></i></button></div>
 </div></header>
 <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
-<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Activity Statement PDFs or one TradeLens library (.json)</span></div></div>
+<div id="drop" hidden><div><i data-i="upload"></i><strong>Drop files here</strong><span>IBKR Activity Statement PDFs or one saved library (.json)</span></div></div>
 <div class="notice" hidden><div><span id="notice" role="status"></span><button aria-label="Dismiss" id="dismiss"><i data-i="x"></i></button></div></div>
 <dialog id="importer"><div class="row"><h2>Import IBKR reports</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
 <p>Choose English IBKR Activity Statements with selectable text. Full Activity Statements include account balances and cash activity.</p>
 <p>In the IBKR Client Portal, go to <strong><a href="https://www.interactivebrokers.ie/AccountManagement/AmAuthentication?action=Statements" target="_blank" rel="noreferrer">Performance &amp; Reports &rsaquo; Statements &rsaquo; Activity Statement</a></strong>. Select the period you want to import and download the statement as a PDF in English.</p>
 <button id="browse"><i data-i="upload"></i><strong>Drop PDFs here or browse</strong><span>Up to 35 MB each</span></button>
-<p>TradeLens skips duplicate orders and refreshes daily prices automatically.</p>
+<p>IBKR Lens skips duplicate orders and refreshes daily prices automatically.</p>
 <h3 id="reportsTitle">PDFs in use</h3>
 <div id="reports" aria-labelledby="reportsTitle"></div>
 <p id="legacyOrders" hidden></p>
 <div class="caption">Only filenames and parsed data are saved locally and included in backups. <span class="priceSource"></span> LogoAPI.sh receives public tickers or issuer domains for logo lookups.</div></dialog>
 <dialog id="prices"><div class="row"><h2>Import price files</h2><button data-close aria-label="Close"><i data-i="x"></i></button></div>
-<p>Load price history for all matching instruments from a TradeLens <strong>library.json</strong> or backup. Your trades stay as they are.</p>
+<p>Load price history for all matching instruments from a saved <strong>library.json</strong> or backup. Your trades stay as they are.</p>
 <button class="primary" id="browseSavedPrices">Load saved prices</button>
 <input type="file" id="savedPrices" accept=".json,application/json" hidden>
 <details><summary>Import individual Yahoo price files</summary>
@@ -44,7 +45,7 @@
 <button id="firstImport" disabled>
 <i data-i="upload"></i>
 <strong>Drag and drop your files here</strong>
-<span>IBKR Activity Statement PDFs<br>Up to 35 MB each, or one TradeLens library (.json)</span>
+<span>IBKR Activity Statement PDFs<br>Up to 35 MB each, or one saved library (.json)</span>
 <span class="primary">Browse files</span>
 </button>
 </section>
@@ -184,7 +185,7 @@
 <h3>Trades · Interactive Brokers</h3>
 <p>Activity Statements add account metrics in the IBKR base currency. Gain after flows equals ending NAV less starting NAV and net deposits. Gross interest and cash transactions use their original currencies. The period selector combines consecutive statements with matching balances for the same account. Trade metrics cover the entire library.</p>
 <p><span id="stats"></span> The ETF filter includes exchange-traded products. The Options filter lists each contract separately. Forex is excluded.</p>
-<p>Trade values in the instrument sort and history use <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> daily USD reference rates. If a day has no rate, TradeLens uses the most recent rate from the preceding week. Requests send currency codes and calendar date ranges.</p>
+<p>Trade values in the instrument sort and history use <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> daily USD reference rates. If a day has no rate, IBKR Lens uses the most recent rate from the preceding week. Requests send currency codes and calendar date ranges.</p>
 <p>Each row represents one order at its reported price, including any partial fills. Times are Eastern. Gross value and fees use the statement’s rounded order amounts. The chart uses trade dates. On an underlying chart, purple diamonds mark option orders at the underlying’s closing price on the trade date. Hover or select one for the premium. In a combined comparison, a selected contract uses its own line. On separate charts, orders can appear on both lines and count once in trade history. In line mode, Fit signals anchors markers to the daily close. Switch it off to plot execution prices. Candle markers use the execution price within the daily range and the nearest end of the wick for trades outside it. When daily price data is unavailable, markers use execution prices. Same-day orders on the same side use a quantity-weighted average. A rising sun marks pre-market trades and a crescent moon marks after-hours trades. Both appear when a group includes both sessions. Standard hours apply for US listings (9:30 am–4 pm Eastern) or German .DE listings (9 am–5:30 pm Berlin). Special trading days and early closes are not included. Hover for individual prices and Eastern times. Select a marker to see each order.</p>
 <p>AVG shows the quantity-weighted entry price of the open position based on all imported trades. It excludes fees and uses the instrument’s trading currency.</p>
 <p>PnL and total fees use all imported orders for the instrument and appear in its trading currency. Realized PnL uses the average entry cost of closed quantities and deducts their entry and exit fees. Latent PnL values the remaining position at the latest saved close against its average entry cost, including its share of entry fees. Total PnL combines both amounts for partially closed positions and shows the realized amount for fully closed positions. The instrument list divides total PnL after fees by the gross value of quantities that opened or added to positions.</p>

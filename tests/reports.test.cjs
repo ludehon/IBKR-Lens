@@ -51,7 +51,7 @@ test('legacy orders survive removal and invalid report links are rejected', asyn
   await library.importPDF(file);
   const backup = structuredClone(library.data);
   delete backup.reports;
-  assert.throws(() => library.checkBackup(backup), /valid TradeLens/);
+  assert.throws(() => library.checkBackup(backup), /valid library\.json/);
   delete backup.orders[0].sources;
   await library.restore({text: () => JSON.stringify(backup)});
   await library.removePDF(file.id, 0);

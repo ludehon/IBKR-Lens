@@ -1,8 +1,8 @@
-# TradeLens
+# IBKR Lens
 
-TradeLens runs in the browser. Open `app/index.html` or double-click `Start TradeLens.command` on macOS. The `app/` folder also works on a static HTTPS host. Keep the private library files and the old HTML snapshot outside the published folder.
+IBKR Lens runs in the browser. Open `app/index.html` or double-click `Start TradeLens.command` on macOS. The `app/` folder also works on a static HTTPS host. Keep the private library files and the old HTML snapshot outside the published folder.
 
-On first use, drag your existing `TradeLens/library.json` onto the page or select **Browse files** to open it. For a new library, drop one or more English IBKR Activity Statements or Trade Confirmation PDFs onto the page. TradeLens accepts selectable text, up to 35 MB and 600 pages per file. You can also drop files directly onto the dashboard. Open a library separately from PDF reports.
+On first use, drag your existing `TradeLens/library.json` onto the page or select **Browse files** to open it. For a new library, drop one or more English IBKR Activity Statements or Trade Confirmation PDFs onto the page. IBKR Lens accepts selectable text, up to 35 MB and 600 pages per file. You can also drop files directly onto the dashboard. Open a library separately from PDF reports.
 
 Use the full, single-account **Activity Statement** for deposits, dividends, interest and the NAV breakdown in **Account summary**. The account period selector combines consecutive statements when the account, base currency and boundary balances match. Overlapping periods can be viewed individually. Cash transactions and gross interest use the original currencies. The NAV breakdown uses IBKR’s base-currency totals. The trading views use all imported orders, with statement closes filling gaps in market prices.
 
@@ -10,9 +10,9 @@ The top-bar **Account currency** selector sets the display currency for **All im
 
 ### Gain after net deposits
 
-In **Account summary**, the graph above **PnL by instrument** uses the selected Activity Statement period and its base currency. Dots show cumulative gain at statement boundaries, calculated as NAV less opening NAV and net deposits. Between statements, TradeLens estimates gains from imported positions, trades, fees, available closes and cash income. It assumes trade cash and income convert at transaction-date rates. Missing history, currency balances and statement adjustments can affect estimates. Each statement close resets the line to the reported result.
+In **Account summary**, the graph above **PnL by instrument** uses the selected Activity Statement period and its base currency. Dots show cumulative gain at statement boundaries, calculated as NAV less opening NAV and net deposits. Between statements, IBKR Lens estimates gains from imported positions, trades, fees, available closes and cash income. It assumes trade cash and income convert at transaction-date rates. Missing history, currency balances and statement adjustments can affect estimates. Each statement close resets the line to the reported result.
 
-Choose **Nasdaq-100** (default), **S&P 500** or **MSCI World (URTH ETF)** to compare gains. Both lines start at 0% on the first available benchmark close in the selected range. TradeLens estimates the account baseline from the latest available valuation when the account has no mark on that date. The benchmark shows the percentage change in closing price in its quoted currency and excludes dividends. **Refresh prices** retries unavailable index data. The account line remains visible without an index.
+Choose **Nasdaq-100** (default), **S&P 500** or **MSCI World (URTH ETF)** to compare gains. Both lines start at 0% on the first available benchmark close in the selected range. IBKR Lens estimates the account baseline from the latest available valuation when the account has no mark on that date. The benchmark shows the percentage change in closing price in its quoted currency and excludes dividends. **Refresh prices** retries unavailable index data. The account line remains visible without an index.
 
 The table below the chart compares the account with the selected benchmark over matching valuation dates. Changing the index can change the account sample. The table shows the shared period and daily return count. If no intervals match, it shows account metrics alone. Each account return divides the gain since the prior valuation by the prior NAV adjusted for transfers. Deposits count at the start of the day and withdrawals at the end. Foreign transfers use transaction-date rates. These estimates can differ from the chart, which divides gains by opening NAV plus net deposits for the whole statement period.
 
@@ -24,24 +24,24 @@ Sharpe and Sortino use a 0% risk-free rate and a 0% target return, respectively.
 
 Choose **Import PDF** to see the reports in use. The badge counts distinct PDFs. Each entry shows its filename, import time, trade dates and order count. Importing the same file under another name keeps the original entry. Overlapping reports share matching orders, which count only once in the dashboard.
 
-Choose **Remove** to preview how many orders will disappear, then confirm. Orders shared with another report stay in the library. TradeLens leaves the original file on disk. Backups include report filenames and order links. Older libraries lack those links, so their orders stay separate from PDF removal even if you import a matching report.
+Choose **Remove** to preview how many orders will disappear, then confirm. Orders shared with another report stay in the library. IBKR Lens leaves the original file on disk. Backups include report filenames and order links. Older libraries lack those links, so their orders stay separate from PDF removal even if you import a matching report.
 
 ## Automatic daily prices
 
-Drop your PDFs into TradeLens. After importing the reports, TradeLens automatically requests daily prices, candles and market volume for the library. **Refresh prices** requests dates after each instrument's latest saved close. Instruments without saved prices get their full history for the library's date range. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.
+Drop your PDFs into IBKR Lens. After importing the reports, IBKR Lens automatically requests daily prices, candles and market volume for the library. **Refresh prices** requests dates after each instrument's latest saved close. Instruments without saved prices get their full history for the library's date range. Requests go through the [cors.dev relay](https://cors.dev/guides/yahoo-finance-api-cors) to Yahoo Finance. The relay sees your IP address, ticker symbols and requested date range. PDFs, accounts and order details stay in the browser.
 
-If price lookups fail, TradeLens keeps previously saved prices and plots executions. To fill gaps from a backup, choose **Data sources → Import price files → Load saved prices** and select `TradeLens/library.json` or a backup. You can also import individual Yahoo price files in the same dialog.
+If price lookups fail, IBKR Lens keeps previously saved prices and plots executions. To fill gaps from a backup, choose **Data sources → Import price files → Load saved prices** and select `TradeLens/library.json` or a backup. You can also import individual Yahoo price files in the same dialog.
 
 ## Free service limits
 
-| Service | Free allowance | How TradeLens uses it |
+| Service | Free allowance | How IBKR Lens uses it |
 | --- | --- | --- |
-| [cors.dev](https://cors.dev/pricing) | 600 requests per minute per public IP, unlimited monthly requests | A refresh normally sends one request per listed instrument. If the first Yahoo Finance endpoint fails, TradeLens tries a second one. |
+| [cors.dev](https://cors.dev/pricing) | 600 requests per minute per public IP, unlimited monthly requests | A refresh normally sends one request per listed instrument. If the first Yahoo Finance endpoint fails, IBKR Lens tries a second one. |
 | [LogoAPI.sh](https://logoapi.sh/docs) | 2 million requests per month per site | The browser requests company logos by ticker and some fund logos by issuer domain. |
 
 Refreshing 16 instruments that need a price lookup uses 16 requests when all succeed on the first attempt, or up to 32 with retries. Users sharing a public IP share the cors.dev allowance. Yahoo Finance can also limit requests independently.
 
-LogoAPI.sh exempts [ticker lookups](https://logoapi.sh/docs/logo-by-stock-ticker) from its per-IP rate limit. Domain lookups for IB1T and SPYL follow its fair-use limits. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. If a logo fails to load, TradeLens shows ticker initials.
+LogoAPI.sh exempts [ticker lookups](https://logoapi.sh/docs/logo-by-stock-ticker) from its per-IP rate limit. Domain lookups for IB1T and SPYL follow its fair-use limits. XEON and XNAS use the Xtrackers logo directly from Deutsche Asset Management. If a logo fails to load, IBKR Lens shows ticker initials.
 
 ## Local data
 

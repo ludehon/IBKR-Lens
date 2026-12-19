@@ -146,7 +146,7 @@ const library = (() => {
         !Object.entries(backup.assets).every(([s, asset]) => validAsset(s, asset)) ||
         !Array.isArray(backup.orders) || !backup.orders.every(t => validOrder(t, backup.assets)) ||
         !validReports(backup) || (backup.checked && !Number.isFinite(Date.parse(backup.checked)))) {
-      throw Error('Choose a valid TradeLens library.json or backup.');
+      throw Error('Choose a valid library.json or backup.');
     }
   }
 

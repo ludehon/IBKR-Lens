@@ -15,6 +15,7 @@ header{background:white;border-bottom:1px solid var(--line)}
 .top,.brand,nav,.end,.row,h2,.search,.seg,.asset,.actions,.toggles,#key,.legend,.quote,.name,.modes,.ranges,.chip,.label,.title,.tools,.price{display:flex;align-items:center}
 .top{height:74px;gap:clamp(28px,3vw,60px)}
 .brand{font-size:22px;font-weight:730;letter-spacing:-.9px;gap:10px}
+.brand img{display:block;flex-shrink:0;border-radius:22%}
 nav{height:100%;gap:28px;color:var(--gray)}
 nav button{height:100%;position:relative;padding:0 3px}
 nav button.active{color:var(--blue)}
@@ -197,7 +198,7 @@ main{gap:15px;grid-template-columns:230px minmax(0,1fr)}
 #key,.toggles{gap:12px}.delta{font-size:12px}.ranges button{padding:0 7px}.modes{gap:6px}.tools{flex-wrap:wrap}.name{gap:7px}.name strong{font-size:17px}
 }
 @media(max-width:800px){
-main{display:block;padding-block:14px}.top{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between;padding-block:15px 0}.brand{font-size:19px;gap:6px}.brand svg{width:29px;height:29px}nav{order:3;height:45px;width:100%;margin-top:6px;gap:30px}
+main{display:block;padding-block:14px}.top{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between;padding-block:15px 0}.brand{font-size:19px;gap:6px}.brand img{width:29px;height:29px}nav{order:3;height:45px;width:100%;margin-top:6px;gap:30px}
 #panel{display:none}body.picking{overflow:hidden}.picking #panel{display:block;position:fixed;z-index:12;inset:0;max-height:100dvh;border-radius:0;padding:16px 16px 0}
 .mobile{display:flex!important;width:100%;margin-bottom:12px;height:40px}#done{position:sticky;bottom:10px;box-shadow:0 0 0 10px white}
 .end{gap:10px}.end .box{font-size:12px;padding:0 8px;gap:5px}.company{display:block}
