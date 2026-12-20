@@ -645,6 +645,9 @@ body:not(.log) #assetType{display:none}
 #performanceLegend strong{font-size:16px;letter-spacing:-.3px}
 #performanceNote:not(:empty){padding:0 var(--inset) 16px;line-height:1.55}
 #performancePlot{margin-bottom:10px}
+:is(.cashFlowBar,.cashFlowKey rect).deposits{fill:var(--green)}
+:is(.cashFlowBar,.cashFlowKey rect).withdrawals{fill:var(--red)}
+.cashFlowBar:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #performanceRange{margin:0 var(--inset) 12px}
 .holdKey{width:18px;border-top:3px solid var(--holding)}
 .holdKey.trading{border-top:3px dashed var(--trading)}

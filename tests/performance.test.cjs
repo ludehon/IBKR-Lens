@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 
 const code = ['broker', 'activity', 'performance'].map(name =>
   readFileSync(join(__dirname, '../app', name + '.js'), 'utf8')).join('\n');
-const {account, withBenchmark, comparisonRange, accountReturns, riskStats, compareRisk} = runInNewContext(code + '\naccountPerformance');
+const {account, withBenchmark, comparisonRange, cashFlowVolume, accountReturns, riskStats, compareRisk} = runInNewContext(code + '\naccountPerformance');
 const date = n => '2025-01-' + String(n).padStart(2, '0');
 const usd = () => 1;
 const flow = (n, cents, currency = 'USD', type = 'Deposits & Withdrawals') =>
@@ -85,6 +85,26 @@ test('benchmark keeps its range when there is no usable account baseline', () =>
   assert.equal(result.benchmark,true);
   assert.equal(result.start,date(1));
   assert.deepEqual(Array.from(result.points),[points[0],points[2]]);
+});
+
+test('cash flow volume tallies gross daily deposits and withdrawals separately in the selected currency', () => {
+  const entries = [
+    flow(1,10000), flow(2,5000,'EUR'), flow(2,2000), flow(2,-1000), flow(2,-500,'EUR'),
+    flow(3,1000,'USD','Dividends'), flow(4,-4000,'EUR'), flow(5,10000)
+  ];
+  const rate = (from,to,d) => from === to ? 1 : d === date(2) ? 2 : 3;
+  const totals = cashFlowVolume(entries,date(2),date(4),'USD',rate);
+  assert.deepEqual(Array.from(totals, ([date, daily]) => [date,{...daily}]), [
+    [date(2),{deposits:120,withdrawals:20}], [date(4),{withdrawals:120}]
+  ]);
+});
+
+test('an unavailable exchange rate only hides the affected side of a day’s cash flow', () => {
+  const entries = [flow(2,1000),flow(2,-5000,'EUR'),flow(2,-2000),flow(3,-2000)];
+  const rate = (from,to) => from === to ? 1 : null;
+  const totals = cashFlowVolume(entries,date(2),date(3),'USD',rate);
+  assert.deepEqual({...totals.get(date(2))},{deposits:10,withdrawals:null});
+  assert.deepEqual({...totals.get(date(3))},{withdrawals:20});
 });
 
 test('risk returns adjust for dated transfers and use actual closing NAV at boundaries', () => {

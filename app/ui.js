@@ -1225,21 +1225,14 @@ function draw(el,plot,id,leftPadding,sharedDays,syncGuide){
   cross.innerHTML=date?guideLine(x(date)):'';
  };
 }
-function drawComparison(el,points,currency,indexName,percentage=false,opening=!!indexName){
- const account=!!indexName;
- const series=account
-  ?[{key:'holding',label:indexName,color:'trading'},{key:'trading',label:'Account',color:'holding'}]
-  :[{key:'holding',label:'Index PnL',color:'holding'},{key:'trading',label:'Trading PnL',color:'trading'}];
- const amount=percentage?{format:percent}:new Intl.NumberFormat('en-US',{style:'currency',currency});
- const width=el.clientWidth, height=222;
- if(points.length===1){
-  el.innerHTML='<div class="caption">Valued at the '+when(points[0].date,true)+' close</div>';
-  return;
- }
- const first=day(points[0].date),last=day(points.at(-1).date);
- const axisLeft=account?52:0;
+function drawPerformancePlot(el,points,indexName,{lo:first,hi:last},opening,flows,currency){
+ const series=[{key:'holding',label:indexName,color:'trading'},{key:'trading',label:'Account',color:'holding'}]
+  .map(line=>({...line,points:points.filter(point=>point[line.key]!=null)}));
+ const width=el.clientWidth,height=points.length?222:0,volumeBottom=height+65;
+ const axisLeft=88;
  const plotLeft=axisLeft+8;
- const x=d=>plotLeft+(width-8-plotLeft)*(day(d)-first)/(last-first);
+ const pitch=(width-8-plotLeft)/(last-first);
+ const x=d=>plotLeft+(day(d)-first)*pitch;
  let low=0,high=0;
  for(const {holding,trading} of points){
   low=Math.min(low,holding??0,trading??0);
@@ -1249,59 +1242,97 @@ function drawComparison(el,points,currency,indexName,percentage=false,opening=!!
  low-=pad;high+=pad;
  const y=v=>16+(height-24)*(high-v)/(high-low);
  const tickLabel=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
- const grid=priceTicks(low,high,5,false).map(v=>`
+ const grid=points.length?priceTicks(low,high,5,false).map(v=>`
   <path d="M${axisLeft} ${y(v)}H${width}" stroke="${v?'var(--line)':'var(--gray)'}" stroke-dasharray="${v?'3 4':'none'}"/>
-  <text x="${account?axisLeft-8:0}" y="${account?y(v)+4:y(v)-4}" text-anchor="${account?'end':'start'}">${tickLabel.format(v||0)}${percentage?'%':''}</text>`).join('');
- const line=key=>smoothLinePath(points.filter(p=>p[key]!=null).map(p=>[x(p.date),y(p[key])]));
- const intervals=Math.min(last-first,Math.max(1,Math.floor(width/145)));
- const dates=[];
- if(account){
-  const startDate=iso(first+Number(opening)),endDate=iso(last);
-  const startMonth=startDate.slice(0,7),endMonth=endDate.slice(0,7);
-  const firstYear=Number(startDate.slice(0,4)),lastYear=Number(endDate.slice(0,4));
-  dates.push(iso(first));
-  for(let year=firstYear;year<=lastYear;year++){
-   const january=year+'-01-01',month=january.slice(0,7);
-   if(month<=startMonth||month>=endMonth)continue;
-   if(x(january)-x(dates.at(-1))>=60&&x(endDate)-x(january)>=80)dates.push(january);
-  }
-  if(endMonth!==startMonth)dates.push(endDate);
- }else{
-  for(let i=0;i<=intervals;i++)dates.push(iso(first+Math.round((last-first)*i/intervals)));
+  <text x="${axisLeft-8}" y="${y(v)+4}" text-anchor="end">${tickLabel.format(v||0)}%</text>`).join(''):'';
+ const startDate=iso(first+Number(opening)),endDate=iso(last);
+ const startMonth=startDate.slice(0,7),endMonth=endDate.slice(0,7);
+ const firstYear=Number(startDate.slice(0,4)),lastYear=Number(endDate.slice(0,4));
+ const dates=[iso(first)];
+ for(let year=firstYear;year<=lastYear;year++){
+  const january=year+'-01-01',month=january.slice(0,7);
+  if(month<=startMonth||month>=endMonth)continue;
+  if(x(january)-x(dates.at(-1))>=60&&x(endDate)-x(january)>=80)dates.push(january);
  }
+ if(endMonth!==startMonth)dates.push(endDate);
  const monthLabel=new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
  const labels=dates.map((d,i)=>{
   const px=x(d);
-  const label=account?monthLabel.format(new Date(i===0&&opening?iso(first+1):d)):when(d,true);
+  const label=monthLabel.format(new Date(i===0?startDate:d));
   const anchor=px<40?'start':px>width-40?'end':'middle';
-  return `<text x="${px}" y="${height+17}" text-anchor="${anchor}">${label}</text>`;
+  return `<text x="${px}" y="${volumeBottom+18}" text-anchor="${anchor}">${label}</text>`;
  }).join('');
- const markers=account?points.filter(p=>p.reported&&p.trading!=null).map(p=>`<circle cx="${x(p.date)}" cy="${y(p.trading)}" r="4" fill="var(--holding)" stroke="var(--surface,white)" stroke-width="1.5"/>`).join(''):'';
- el.innerHTML=`<svg width="100%" height="${height+24}" role="img" aria-label="${account?'Gain after net deposits':'Cumulative PnL'} in ${percentage?'percent':currency} from ${when(opening?iso(first+1):points[0].date,true)} to ${when(points.at(-1).date,true)}">
-  ${grid}${labels}
-  <g fill="none" stroke-width="2.4" stroke-linejoin="round">
-   ${series.map(({key,color})=>`<path d="${line(key)}" stroke="var(--${color})" stroke-dasharray="${color==='trading'?'6 4':'none'}"/>`).join('')}
-  </g>${markers}<g class="cursor"></g>
+ const traces=series.map(({key,color,points})=>{
+  const line=smoothLinePath(points.map(p=>[x(p.date),y(p[key])]));
+  const markers=points.filter(p=>points.length===1||(key==='trading'&&p.reported)).map(p=>
+   `<circle cx="${x(p.date)}" cy="${y(p[key])}" r="4" fill="var(--${color})" stroke="var(--surface,white)" stroke-width="1.5"/>`).join('');
+  return `<path d="${line}" fill="none" stroke="var(--${color})" stroke-width="2.4" stroke-dasharray="${color==='trading'?'6 4':'none'}"/>${markers}`;
+ }).join('');
+ const barWidth=Math.min(14,Math.max(1,pitch*.8));
+ const flowTypes=[{key:'deposits',label:'Deposits'},{key:'withdrawals',label:'Withdrawals'}];
+ const peak=flows.reduce((max,[,{deposits,withdrawals}])=>Math.max(max,(deposits??0)+(withdrawals??0)),0);
+ const flowLabel=volume=>volume===null?'Exchange rate unavailable':currencyMoney(currency,volume);
+ const bars=flows.map(([date,daily])=>{
+  let base=volumeBottom;
+  return flowTypes.map(({key,label})=>{
+   const volume=daily[key];
+   if(!volume)return '';
+   const h=Math.max(1,(volumeBottom-height-6)*volume/peak);
+   base-=h;
+   return `<rect class="cashFlowBar ${key}" data-date="${date}" tabindex="0" role="img"
+     aria-label="${when(date,true)} · ${label} · ${flowLabel(volume)}" x="${x(date)-barWidth/2}" y="${base}"
+     width="${barWidth}" height="${h}" rx=".6"/>`;
+  }).join('');
+ }).join('');
+ const flowKey=flowTypes.map(({key,label},i)=>`
+  <rect class="${key}" x="4" y="${height+15+14*i}" width="6" height="6" rx="1"/>
+  <text x="15" y="${height+21+14*i}">${label}</text>`).join('');
+ const empty=peak?'':`<text x="${plotLeft+6}" y="${height+36}">${flows.length?'Amounts unavailable':'No cash transfers in this range'}</text>`;
+ el.innerHTML=`<svg width="100%" height="${volumeBottom+25}" role="group" aria-label="Gain after net deposits and cash transfers from ${when(startDate,true)} to ${when(endDate,true)}">
+  ${grid}${traces}
+  <path d="M${axisLeft} ${height}H${width}M${axisLeft} ${volumeBottom}H${width}" stroke="var(--line)"/>
+  <g class="cashFlowKey">${flowKey}<text x="15" y="${height+49}">${currency}</text></g>
+  ${empty}${bars}${labels}<g class="cursor" pointer-events="none"></g>
  </svg><div class="tip"></div>`;
  const tip=el.querySelector('.tip'),cursor=el.querySelector('.cursor');
- el.onpointermove=e=>{
-  const at=e.clientX-el.getBoundingClientRect().left;
+ const volumes=new Map(flows);
+ function show(date,point){
+  const px=x(date),daily=volumes.get(date);
+  const visible=point?series.filter(({key})=>point[key]!=null):[];
+  cursor.innerHTML=`<path d="M${px} 0v${volumeBottom}" stroke="var(--gray)" stroke-dasharray="3 3"/>
+   ${visible.map(({key,color})=>`<circle cx="${px}" cy="${y(point[key])}" r="4" fill="var(--${color})"/>`).join('')}`;
+  if(!visible.length&&!daily){tip.style.display='none';return}
+  const transfers=daily?flowTypes.filter(({key})=>daily[key]!==undefined)
+   .map(({key,label})=>`<div>${label} · ${flowLabel(daily[key])}</div>`).join(''):'';
+  tip.innerHTML=`<strong>${opening&&date===iso(first)?'Opening balance':when(date,true)}</strong>`+
+   visible.map(({key,label})=>`<div>${label}${key==='trading'&&!point.reported?' (est.)':''} · ${percent(point[key])}</div>`).join('')+
+   transfers;
+  tip.style.display='block';
+  tip.style.top=(point?8:height+4)+'px';
+  tip.style.left=Math.max(0,px+tip.offsetWidth+12>width?px-tip.offsetWidth-12:px+12)+'px';
+ }
+ function hide(){cursor.innerHTML='';tip.style.display='none'}
+ el.onpointermove=el.onclick=e=>{
+  const bounds=el.getBoundingClientRect(),at=e.clientX-bounds.left,top=e.clientY-bounds.top;
+  if(at<axisLeft||at>width||top>volumeBottom){hide();return}
+  if(top>=height){
+   const date=Math.round(first+(at-plotLeft)/pitch);
+   show(e.target.closest('.cashFlowBar')?.dataset.date??iso(Math.max(first,Math.min(last,date))));
+   return;
+  }
   let lo=0,hi=points.length-1;
   while(lo<hi){
    const mid=Math.floor((lo+hi)/2);
    if(x(points[mid].date)<at)lo=mid+1;else hi=mid;
   }
   if(lo && at-x(points[lo-1].date)<x(points[lo].date)-at)lo--;
-  const point=points[lo],px=x(point.date);
-  const visible=series.filter(({key})=>point[key]!=null);
-  cursor.innerHTML=`<path d="M${px} 0v${height}" stroke="var(--gray)" stroke-dasharray="3 3"/>
-   ${visible.map(({key,color})=>`<circle cx="${px}" cy="${y(point[key])}" r="4" fill="var(--${color})"/>`).join('')}`;
-  tip.innerHTML=`<strong>${opening&&!lo?'Opening balance':when(point.date,true)}</strong>`+
-   visible.map(({key,label})=>`<div>${label}${account&&key==='trading'&&!point.reported?' (est.)':''} · ${amount.format(point[key])}</div>`).join('');
-  tip.style.display='block';
-  tip.style.left=Math.max(0,px+tip.offsetWidth+12>width?px-tip.offsetWidth-12:px+12)+'px';
+  show(points[lo].date,points[lo]);
  };
- el.onpointerleave=()=>{cursor.innerHTML='';tip.style.display='none'};
+ el.onpointerleave=hide;
+ el.querySelectorAll('.cashFlowBar').forEach(bar=>{
+  bar.onfocus=()=>show(bar.dataset.date);
+  bar.onblur=hide;
+ });
 }
 
 const performanceIndex=$('performanceIndex');
@@ -1398,7 +1429,7 @@ function drawRisk({returns,points,name},from,to){
 }
 function drawPerformance(){
  if(!performanceChart)return;
- const {points,currency,name,capital,note}=performanceChart;
+ const {points,name,capital,note,entries}=performanceChart;
  const plot=$('performancePlot'),legend=$('performanceLegend');
  legend.hidden=performancePresets.hidden=$('performanceRange').hidden=false;
  syncPerformanceNavigator(points,capital>0);
@@ -1425,11 +1456,15 @@ function drawPerformance(){
  const requestedStart=lo===performanceBounds.first?iso(lo+1):from;
  const comparisonStatus=range.start&&range.start>requestedStart
   ?(range.account?'Both lines start on ':'The benchmark starts on ')+when(range.start,true)+', the first available index close.':'';
- plot.hidden=trading==null&&!lastBenchmark;
- const emptyStatus=!accountStatus&&plot.hidden?'No performance data in the selected range.':'';
- $('performanceNote').textContent=[accountStatus,comparisonStatus,note||emptyStatus].filter(Boolean).join(' ');
- if(plot.hidden)return;
- drawComparison(plot,display,currency,name,true,baseline.date===points[0].date);
+ const emptyStatus=!accountStatus&&trading==null&&!lastBenchmark?'No performance data in the selected range.':'';
+ const currency=accountCurrency.value;
+ const flows=[...accountPerformance.cashFlowVolume(entries,requestedStart,iso(hi),currency,tradeFx.rateBetween)]
+  .sort(([a],[b])=>a.localeCompare(b));
+ const flowStatus=flows.some(([,daily])=>Object.values(daily).includes(null))
+  ?(tradeFx.loading?'Loading exchange rates for cash transfers…':'Some cash transfer totals are unavailable because exchange rates are missing.')
+  :'';
+ $('performanceNote').textContent=[accountStatus,comparisonStatus,note||emptyStatus,flowStatus].filter(Boolean).join(' ');
+ drawPerformancePlot(plot,display,name,performanceBounds,lo===performanceBounds.first,flows,currency);
 }
 async function renderPerformance(retry=false){
  const request=++performanceRequest;
@@ -1443,14 +1478,14 @@ async function renderPerformance(retry=false){
   visibleStart=visibleEnd=null;
   performancePreset=null;
  }
- const {currency,from}=chain[0];
+ const {from}=chain[0];
  const name=escapeText(performanceIndex.selectedOptions[0].textContent);
  const account=accountPerformance.account(chain,T,D,tradeFx.rateBetween);
  const returns=accountPerformance.accountReturns(account,chain,tradeFx.rateBetween);
- const {opening,nav}=activityStatement.summarize(chain);
+ const {opening,nav,entries}=activityStatement.summarize(chain);
  const capital=(opening+(nav.get('Deposits & Withdrawals')||0))/100;
  function show(points,status){
-  performanceChart={points,currency,name,capital,returns,note:status};
+  performanceChart={points,name,capital,returns,entries,note:status};
   drawPerformance();
  }
  show(account,'Loading index prices…');
@@ -1905,6 +1940,7 @@ accountCurrency.onchange=()=>{
   loadExchangeRates();
   if(statementPeriods.length)showStatement();
   renderResults();
+  drawPerformance();
  }
 };
 if(!T.length&&statementPeriods.length)section('tradesSummary');
@@ -2013,6 +2049,7 @@ function loadExchangeRates(retry=false){
    for(const statement of chain){
     for(const {type,currency,date,cents} of statement.entries){
      if(type!=='Deposits & Withdrawals'&&cents&&currency!==base)extra.push({currency,date},{currency:base,date});
+     if(type==='Deposits & Withdrawals'&&cents&&currency!==target)extra.push({currency,date},{currency:target,date});
     }
    }
   }

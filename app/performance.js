@@ -120,6 +120,22 @@ const accountPerformance = (() => {
     return {points: aligned, account: true, benchmark: true, start, accountAsOf};
   }
 
+  function cashFlowVolume(entries, from, to, currency, rate) {
+    const totals = new Map();
+    for (const entry of entries) {
+      const {date, cents} = entry;
+      if (entry.type !== transfers || cents === 0 || date < from || date > to) continue;
+      const exchange = rate(entry.currency, currency, date);
+      if (!totals.has(date)) totals.set(date, {});
+      const daily = totals.get(date);
+      const key = cents > 0 ? 'deposits' : 'withdrawals';
+      // An unavailable rate leaves only this side of the daily total incomplete.
+      const total = daily[key];
+      daily[key] = exchange == null || total === null ? null : (total ?? 0) + Math.abs(cents) / 100 * exchange;
+    }
+    return totals;
+  }
+
   function accountReturns(points, chain, rate) {
     const flows = chain.flatMap(s => s.entries).filter(e => e.type === transfers)
       .sort((a,b) => a.date.localeCompare(b.date));
@@ -209,5 +225,5 @@ const accountPerformance = (() => {
     return {account, benchmark, start:accountIntervals[0].start, end:accountIntervals.at(-1).date};
   }
 
-  return {account, withBenchmark, comparisonRange, before, accountReturns, riskStats, compareRisk};
+  return {account, withBenchmark, comparisonRange, cashFlowVolume, before, accountReturns, riskStats, compareRisk};
 })();
