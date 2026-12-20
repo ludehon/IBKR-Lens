@@ -241,6 +241,7 @@ body:not(.log) #assetType{display:none}
 #firstImport .primary{margin-top:10px;padding:12px 22px}
 #firstImport:hover,.dragging #firstImport{background:var(--pale);border-color:var(--blue)}
 .dragging #firstImport{border-style:solid}
+#welcome .importPrivacy{margin:12px 0 0;text-align:center;line-height:1.6;color:var(--gray)}
 #welcome .statementLink{margin:16px 0 0;text-align:center;line-height:1.6;color:var(--gray)}
 #welcome .statementLink a{color:var(--blue)}
 .previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;width:100%;margin-top:clamp(28px,5vh,56px)}
