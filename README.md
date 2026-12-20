@@ -8,7 +8,7 @@ IBKR Lens turns Interactive Brokers statements into trade charts, a filterable t
 
 ### Charts
 
-![MSFT price chart with buy, sell, and option markers in light mode](docs/screenshots/charts.jpg)
+![MSFT price chart with buy, sell, and option markers in light mode](docs/screenshots/charts-msft.jpg)
 
 ### Account summary
 
