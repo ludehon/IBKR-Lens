@@ -179,7 +179,8 @@ dialog a,.chip{font-size:12px;text-decoration:none}
 .stack .canvas{height:265px}
 .stack .quote{gap:10px;margin-bottom:5px}
 .stack .logo{width:26px;height:26px}
-.stack .quote span:last-child{font-size:12px;color:var(--gray)}
+.quoteDetails{display:contents}
+.stack .quote span:last-child:not(.quoteDetails){font-size:12px;color:var(--gray)}
 .expanded #market{position:fixed;inset:0;z-index:10;overflow:auto;border-radius:0}
 .expanded{overflow:hidden}
 .expanded .canvas{height:calc(100dvh - 235px)}
