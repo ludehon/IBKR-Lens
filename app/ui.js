@@ -580,6 +580,7 @@ $('fitSignals').onclick=()=>{
 };
 $('markers').onclick=()=>{marks=!marks;render()};
 $('logScale').onclick=()=>{logScale=!logScale;render()};
+let chartHeading='',plotLayout='';
 function render(){
  if(activeTab==='tradesSummary'){renderResults();renderPerformance();return}
  const layout=candles?'Separate':lineLayout;
@@ -592,7 +593,13 @@ function render(){
  const single=selected.length===1,s=selected[0];
  $('market').querySelector('.foot').hidden=!s;
  $('context').hidden=true;$('market').classList.toggle('optionView',single&&isOption(s));
- if(!s){$('summary').innerHTML='<div class="nothing"><h3>Select an instrument to see its price history</h3>Choose several to compare their performance.</div>';$('plots').innerHTML='';return}
+ $('chartEmpty').hidden=Boolean(s);
+ $('chartTitle').hidden=$('chartSummaryDetails').hidden=!s;
+ if(!s){
+  $('plots').replaceChildren();
+  plotLayout='';
+  return;
+ }
  const options=single?['Price','% Change']:['Overlay','Separate'];
  const controls=options.map(o=>{
   const active=o===(single?singleScale:layout);
@@ -601,12 +608,16 @@ function render(){
   return `<button class="${active?'active':''}" data-mode="${o}" aria-pressed="${active}" title="${hint}" ${disabled?'disabled':''}>${o}</button>`;
  }).join('');
  const head=single?logo(s)+'<strong>'+pretty(s)+'</strong><span class="company">'+names[s]+'</span><small>'+D[s].currency+'</small>':'<strong>Compare</strong><small>'+selected.length+'</small>';
+ if(chartHeading!==head){
+  $('chartName').innerHTML=head;
+  chartHeading=head;
+ }
  const seriesLabel=candles?'Daily open, high, low, close':'Daily closing prices';
  const basis=mode==='% Change'?' · Change from first close':'';
  const last=single?closes(s).at(-1):null;
  const price=last?`<strong title="Closing price · ${when(last[0],true)}">${closePrice(s,last[1])}</strong>`:'No close available';
- $('summary').innerHTML=`<div class="title"><div class="name">${head}</div><div class="modes">${chartSwitch()}<div class="seg" role="group" aria-label="${single?'Price scale':'Comparison layout'}">${controls}</div><button class="box" id="expand" aria-label="${full?'Exit expanded view':'Expand chart'}">${icon(full?'reduce':'expand')}</button></div></div>
- <div class="tools"><div class="price">${single?price:'<span class="caption">'+(seriesLabel+basis)+'</span>'}</div>
+ $('chartModes').innerHTML=`${chartSwitch()}<div class="seg" role="group" aria-label="${single?'Price scale':'Comparison layout'}">${controls}</div><button class="box" id="expand" aria-label="${full?'Exit expanded view':'Expand chart'}">${icon(full?'reduce':'expand')}</button>`;
+ $('chartSummaryDetails').innerHTML=`<div class="tools"><div class="price">${single?price:'<span class="caption">'+(seriesLabel+basis)+'</span>'}</div>
  <div class="ranges">${['1M','3M','6M','YTD',...(start.slice(0,4)!==end.slice(0,4)?['All']:[])].map(r=>`<button data-range="${r}" class="${range===r?'active':''}">${r}</button>`).join('')}</div></div>
  ${single&&last?`<div class="caption seriesLabel" style="display:flex;align-items:center;gap:7px;margin-bottom:6px">${candles?'<svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path stroke="#009577" d="M5 0v15m-2-5h4V4H3Z" fill="#009577"/><path stroke="#de4459" d="M13 2v14m-2-4h4V6h-4Z" fill="#de4459"/></svg>':'<span style="width:19px;height:3px;background:'+keyColor(s)+';border-radius:3px"></span>'}${seriesLabel}${basis}</div>`:''}
  ${single?'':'<div class="chips">'+selected.map(x=>`<button class="chip" data-remove="${x}" aria-label="Remove ${x}">${dot(x)}${x} ${icon('x',12)}</button>`).join('')+'</div>'}`;
@@ -669,20 +680,34 @@ function details(ts){
  $('detail').showModal()
 }
 function buildPlots(){
- const groups=mode==='Separate'?selected.map(s=>[s]):[selected];
+ const separate=mode==='Separate';
+ const groups=separate?selected.map(s=>[s]):[selected];
  const plots=groups.map(plotData);
  const leftPadding=Math.max(0,...plots.flatMap(({priceTags})=>priceTags.map(tag=>tag.width+10)));
  const sharedDays=candles&&plots.length>1?[...new Set(plots.flatMap(plot=>plot.days))].sort():null;
- $('plots').innerHTML=plots.map(({series:[{s,ps:p}]})=>{
-  const l=p.at(-1);
-  const title=mode==='Separate'?`<div class="quote">${logo(s)}<strong>${s}</strong>${l?closePrice(s,l[1])+delta(change(p[0][1],l[1]))+'<span>'+when(l[0])+'</span>':''}</div>`:'';
-  return `<div class="${title?'stack':''}">${title}<div class="canvas"></div></div>`
- }).join('');
+ const container=$('plots');
+ const layout=separate?selected.map(s=>`<div class="stack"><div class="quote">${logo(s)}<strong>${s}</strong><span class="quoteDetails"></span></div></div>`).join(''):'<div></div>';
+ if(plotLayout!==layout){
+  container.innerHTML=layout;
+  plotLayout=layout;
+ }
  const syncGuide=(source,date)=>{
   guides.forEach((showGuide,i)=>{if(i!==source)showGuide?.(date)});
  };
- const guides=Array.from($('plots').querySelectorAll('.canvas'),(el,i)=>
-  draw(el,plots[i],i,leftPadding,sharedDays,syncGuide));
+ const guides=Array.from(container.children,(panel,i)=>{
+  if(separate){
+   const {s,ps}=plots[i].series[0];
+   const last=ps.at(-1);
+   panel.querySelector('.quoteDetails').innerHTML=last
+    ?closePrice(s,last[1])+delta(change(ps[0][1],last[1]))+'<span>'+when(last[0])+'</span>'
+    :'';
+  }
+  panel.querySelector('.canvas')?.remove();
+  const canvas=document.createElement('div');
+  canvas.className='canvas';
+  panel.append(canvas);
+  return draw(canvas,plots[i],i,leftPadding,sharedDays,syncGuide);
+ });
 }
 // Short cubic handles soften turns without overshooting adjacent values.
 function smoothLinePath(points){

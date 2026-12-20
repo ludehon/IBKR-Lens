@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://logoapi.sh https://etf.deutsche-am.com; connect-src https://proxy.cors.dev https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
 <script src="theme.js"></script>
 <link rel="icon" type="image/png" href="tradelens-logo.png">
-<link rel="stylesheet" href="ui.css?v=7b6a13b0"></head>
+<link rel="stylesheet" href="ui.css?v=e2d9a2bb"></head>
 <body class="starting">
 <header><div class="top">
 <div class="brand"><img src="tradelens-logo.png" width="35" height="35" alt="">IBKR Lens</div>
@@ -161,7 +161,11 @@
 <button class="mobile box" id="choose"><i data-i="list"></i><span>Select instruments</span></button>
 <section class="card" id="market">
 <div hidden><label class="fitLabel" title="Start at the earliest selected trade and keep the latest prices in view"><input type="checkbox" id="fitTrades" autocomplete="off">Fit to trades</label></div>
-<div id="summary"></div>
+<div id="summary">
+  <div id="chartEmpty" class="nothing" hidden><h3>Select an instrument to see its price history</h3>Choose several to compare their performance.</div>
+  <div id="chartTitle" class="title" hidden><div id="chartName" class="name"></div><div id="chartModes" class="modes"></div></div>
+  <div id="chartSummaryDetails" hidden></div>
+</div>
 <div id="context" hidden></div><div id="plots"></div>
 <div id="navigator" class="dateNavigator" role="group" aria-label="Chart date range">
  <div id="rail" class="dateRail">
@@ -218,5 +222,5 @@
 <script src="prices.js"></script>
 <script src="fx.js"></script>
 <script src="performance.js?v=df082055"></script>
-<script src="ui.js?v=dd0e867a"></script>
+<script src="ui.js?v=82c727e6"></script>
 </body></html>
