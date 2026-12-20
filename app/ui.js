@@ -1293,21 +1293,31 @@ function drawPerformancePlot(el,points,indexName,{lo:first,hi:last},opening,flow
    `<circle cx="${x(p.date)}" cy="${y(p[key])}" r="4" fill="var(--${color})" stroke="var(--surface,white)" stroke-width="1.5"/>`).join('');
   return `<path d="${line}" fill="none" stroke="var(--${color})" stroke-width="2.4" stroke-dasharray="${color==='trading'?'6 4':'none'}"/>${markers}`;
  }).join('');
- const barWidth=Math.min(14,Math.max(1,pitch*.8));
+ const barWidth=Math.min(14,Math.max(8,pitch*.8));
+ const minBarHeight=6;
  const flowTypes=[{key:'deposits',label:'Deposits'},{key:'withdrawals',label:'Withdrawals'}];
- const peak=flows.reduce((max,[,{deposits,withdrawals}])=>Math.max(max,(deposits??0)+(withdrawals??0)),0);
- const flowLabel=volume=>volume===null?'Exchange rate unavailable':currencyMoney(currency,volume);
- const bars=flows.map(([date,daily])=>{
+ const groups=accountPerformance.groupCashFlows(flows,x,barWidth+3);
+ const peak=groups.reduce((max,{totals:{deposits,withdrawals}})=>Math.max(max,(deposits??0)+(withdrawals??0)),0);
+ const flowLabels=(totals,incomplete)=>flowTypes.filter(({key})=>totals[key]!==undefined).map(({key,label})=>{
+  const volume=totals[key];
+  if(volume===null)return label+' · Exchange rate unavailable';
+  return label+' · '+currencyMoney(currency,volume)+(incomplete?.has(key)?' (partial total)':'');
+ });
+ const groupLabel=({from,to,days})=>from===to?when(from,true):`${when(from,true)} – ${when(to,true)} · ${days} transfer days`;
+ const bars=groups.map((group,i)=>{
+  const {px,totals,incomplete}=group,left=px-barWidth/2;
   let base=volumeBottom;
-  return flowTypes.map(({key,label})=>{
-   const volume=daily[key];
+  const segments=flowTypes.map(({key})=>{
+   const volume=totals[key];
    if(!volume)return '';
-   const h=Math.max(1,(volumeBottom-height-6)*volume/peak);
+   const h=Math.max(minBarHeight,(volumeBottom-height-6-minBarHeight)*volume/peak);
    base-=h;
-   return `<rect class="cashFlowBar ${key}" data-date="${date}" tabindex="0" role="img"
-     aria-label="${when(date,true)} · ${label} · ${flowLabel(volume)}" x="${x(date)-barWidth/2}" y="${base}"
-     width="${barWidth}" height="${h}" rx=".6"/>`;
+   return `<rect class="cashFlowBar ${key}" x="${left}" y="${base}" width="${barWidth}" height="${h}" rx="1"/>`;
   }).join('');
+  const label=[groupLabel(group),...flowLabels(totals,incomplete)].join(' · ');
+  return `<g class="cashFlowGroup" data-flow-group="${i}" tabindex="0" role="img" aria-label="${escapeText(label)}">
+   <rect x="${left}" y="${height}" width="${barWidth}" height="${volumeBottom-height}" fill="transparent"/>
+   ${segments}</g>`;
  }).join('');
  const flowKey=flowTypes.map(({key,label},i)=>`
   <rect class="${key}" x="4" y="${height+15+14*i}" width="6" height="6" rx="1"/>
@@ -1321,28 +1331,33 @@ function drawPerformancePlot(el,points,indexName,{lo:first,hi:last},opening,flow
  </svg><div class="tip"></div>`;
  const tip=el.querySelector('.tip'),cursor=el.querySelector('.cursor');
  const volumes=new Map(flows);
- function show(date,point){
-  const px=x(date),daily=volumes.get(date);
+ function show(px,title,transfers,point){
   const visible=point?series.filter(({key})=>point[key]!=null):[];
   cursor.innerHTML=`<path d="M${px} 0v${volumeBottom}" stroke="var(--gray)" stroke-dasharray="3 3"/>
    ${visible.map(({key,color})=>`<circle cx="${px}" cy="${y(point[key])}" r="4" fill="var(--${color})"/>`).join('')}`;
-  if(!visible.length&&!daily){tip.style.display='none';return}
-  const transfers=daily?flowTypes.filter(({key})=>daily[key]!==undefined)
-   .map(({key,label})=>`<div>${label} · ${flowLabel(daily[key])}</div>`).join(''):'';
-  tip.innerHTML=`<strong>${opening&&date===iso(first)?'Opening balance':when(date,true)}</strong>`+
+  if(!visible.length&&!transfers.length){tip.style.display='none';return}
+  tip.innerHTML=`<strong>${title}</strong>`+
    visible.map(({key,label})=>`<div>${label}${key==='trading'&&!point.reported?' (est.)':''} · ${percent(point[key])}</div>`).join('')+
-   transfers;
+   transfers.map(label=>`<div>${label}</div>`).join('');
   tip.style.display='block';
   tip.style.top=(point?8:height+4)+'px';
   tip.style.left=Math.max(0,px+tip.offsetWidth+12>width?px-tip.offsetWidth-12:px+12)+'px';
+ }
+ function showDate(date,point){
+  show(x(date),opening&&date===iso(first)?'Opening balance':when(date,true),flowLabels(volumes.get(date)??{}),point);
+ }
+ function showGroup(group){
+  show(group.px,groupLabel(group),flowLabels(group.totals,group.incomplete));
  }
  function hide(){cursor.innerHTML='';tip.style.display='none'}
  el.onpointermove=el.onclick=e=>{
   const bounds=el.getBoundingClientRect(),at=e.clientX-bounds.left,top=e.clientY-bounds.top;
   if(at<axisLeft||at>width||top>volumeBottom){hide();return}
   if(top>=height){
+   const group=e.target.closest('.cashFlowGroup');
+   if(group){showGroup(groups[group.dataset.flowGroup]);return}
    const date=Math.round(first+(at-plotLeft)/pitch);
-   show(e.target.closest('.cashFlowBar')?.dataset.date??iso(Math.max(first,Math.min(last,date))));
+   showDate(iso(Math.max(first,Math.min(last,date))));
    return;
   }
   let lo=0,hi=points.length-1;
@@ -1351,12 +1366,12 @@ function drawPerformancePlot(el,points,indexName,{lo:first,hi:last},opening,flow
    if(x(points[mid].date)<at)lo=mid+1;else hi=mid;
   }
   if(lo && at-x(points[lo-1].date)<x(points[lo].date)-at)lo--;
-  show(points[lo].date,points[lo]);
+  showDate(points[lo].date,points[lo]);
  };
  el.onpointerleave=hide;
- el.querySelectorAll('.cashFlowBar').forEach(bar=>{
-  bar.onfocus=()=>show(bar.dataset.date);
-  bar.onblur=hide;
+ el.querySelectorAll('.cashFlowGroup').forEach(group=>{
+  group.onfocus=()=>showGroup(groups[group.dataset.flowGroup]);
+  group.onblur=hide;
  });
 }
 

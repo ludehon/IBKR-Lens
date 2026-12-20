@@ -648,7 +648,7 @@ body:not(.log) #assetType{display:none}
 #performancePlot{margin-bottom:10px}
 :is(.cashFlowBar,.cashFlowKey rect).deposits{fill:var(--green)}
 :is(.cashFlowBar,.cashFlowKey rect).withdrawals{fill:var(--red)}
-.cashFlowBar:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cashFlowGroup:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 #performanceRange{margin:0 var(--inset) 12px}
 .holdKey{width:18px;border-top:3px solid var(--holding)}
 .holdKey.trading{border-top:3px dashed var(--trading)}

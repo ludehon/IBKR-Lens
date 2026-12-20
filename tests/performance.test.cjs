@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 
 const code = ['broker', 'activity', 'performance'].map(name =>
   readFileSync(join(__dirname, '../app', name + '.js'), 'utf8')).join('\n');
-const {account, withBenchmark, comparisonRange, cashFlowVolume, accountReturns, riskStats, compareRisk} = runInNewContext(code + '\naccountPerformance');
+const {account, withBenchmark, comparisonRange, cashFlowVolume, groupCashFlows, accountReturns, riskStats, compareRisk} = runInNewContext(code + '\naccountPerformance');
 const date = n => '2025-01-' + String(n).padStart(2, '0');
 const usd = () => 1;
 const flow = (n, cents, currency = 'USD', type = 'Deposits & Withdrawals') =>
@@ -105,6 +105,36 @@ test('an unavailable exchange rate only hides the affected side of a day’s cas
   const totals = cashFlowVolume(entries,date(2),date(3),'USD',rate);
   assert.deepEqual({...totals.get(date(2))},{deposits:10,withdrawals:null});
   assert.deepEqual({...totals.get(date(3))},{withdrawals:20});
+});
+
+test('cash transfer bars group nearby dates and separate as the date scale expands', () => {
+  const flows = [
+    [date(2),{deposits:50}],
+    [date(3),{withdrawals:20}],
+    [date(4),{deposits:100}],
+    [date(5),{deposits:15}],
+    [date(6),{withdrawals:30}]
+  ];
+  const x = pitch => day => (Number(day.slice(-2)) - 2) * pitch;
+  const overview = groupCashFlows(flows,x(4),11);
+  assert.deepEqual(Array.from(overview, ({from,to,days,totals}) => [from,to,days,{...totals}]), [
+    [date(2),date(4),3,{deposits:150,withdrawals:20}],
+    [date(5),date(6),2,{deposits:15,withdrawals:30}]
+  ]);
+  assert.ok(overview[1].px - overview[0].px >= 11);
+
+  const zoomed = groupCashFlows(flows,x(15),15);
+  assert.deepEqual(Array.from(zoomed, ({from,to,totals}) => [from,to,{...totals}]),
+    flows.map(([day,totals]) => [day,day,totals]));
+  assert.deepEqual(Array.from(zoomed, group => group.px), [0,15,30,45,60]);
+});
+
+test('grouped transfers retain available totals and identify amounts with missing exchange rates', () => {
+  const entries = [flow(2,1000),flow(2,-5000,'EUR'),flow(3,2000,'EUR'),flow(4,3000)];
+  const flows = cashFlowVolume(entries,date(2),date(4),'USD',(from,to)=>from===to?1:null);
+  const [group] = groupCashFlows(flows, day=>Number(day.slice(-2)), 11);
+  assert.deepEqual({...group.totals},{deposits:40,withdrawals:null});
+  assert.deepEqual(Array.from(group.incomplete).sort(), ['deposits','withdrawals']);
 });
 
 test('risk returns adjust for dated transfers and use actual closing NAV at boundaries', () => {

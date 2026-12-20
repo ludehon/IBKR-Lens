@@ -136,6 +136,38 @@ const accountPerformance = (() => {
     return totals;
   }
 
+  function groupCashFlows(flows, x, spacing) {
+    const groups = [];
+    for (const [date, daily] of flows) {
+      const px = x(date);
+      let group = groups.at(-1);
+      // Measure from the first date so a long run of nearby transfers stays bounded.
+      if (!group || px - group.px >= spacing) {
+        group = {from: date, to: date, px, days: 0, totals: {}, incomplete: new Set()};
+        groups.push(group);
+      }
+      group.to = date;
+      group.days++;
+      for (const [key, amount] of Object.entries(daily)) {
+        if (amount === null) {
+          group.incomplete.add(key);
+          group.totals[key] ??= null;
+        } else {
+          group.totals[key] = (group.totals[key] ?? 0) + amount;
+        }
+      }
+    }
+
+    // Center each bar over its dates as far as the next bar allows.
+    let next = Infinity;
+    for (let i = groups.length - 1; i >= 0; i--) {
+      const group = groups[i];
+      group.px = Math.min((group.px + x(group.to)) / 2, next - spacing);
+      next = group.px;
+    }
+    return groups;
+  }
+
   function accountReturns(points, chain, rate) {
     const flows = chain.flatMap(s => s.entries).filter(e => e.type === transfers)
       .sort((a,b) => a.date.localeCompare(b.date));
@@ -225,5 +257,5 @@ const accountPerformance = (() => {
     return {account, benchmark, start:accountIntervals[0].start, end:accountIntervals.at(-1).date};
   }
 
-  return {account, withBenchmark, comparisonRange, cashFlowVolume, before, accountReturns, riskStats, compareRisk};
+  return {account, withBenchmark, comparisonRange, cashFlowVolume, groupCashFlows, before, accountReturns, riskStats, compareRisk};
 })();
