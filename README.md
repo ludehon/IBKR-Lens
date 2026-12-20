@@ -4,6 +4,20 @@
 
 IBKR Lens turns Interactive Brokers statements into trade charts, a filterable trade log, and an account dashboard in your browser.
 
+## Screenshots
+
+### Charts
+
+![MSFT price chart with buy, sell, and option markers in light mode](docs/screenshots/charts.jpg)
+
+### Account summary
+
+![Account balances and trading PnL in USD with a Nasdaq-100 benchmark comparison](docs/screenshots/account-summary.jpg)
+
+### Trade history
+
+![AAPL stock and options trade history with prices, fees, and realized and latent PnL](docs/screenshots/trade-history.jpg)
+
 ## Get started
 
 1. In the IBKR Client Portal, go to **Performance & Reports → Statements → Activity Statement**. Download a full, single-account statement as an English PDF with selectable text to see balances and cash activity.
@@ -26,13 +40,3 @@ To run locally, open `app/index.html` or double-click `Start TradeLens.command` 
 IBKR Lens fetches daily market prices from Yahoo Finance through cors.dev and uses statement prices to fill gaps. **Refresh prices** updates the cache. External lookups use market identifiers such as tickers and currency codes.
 
 Use **Data sources → Download backup** and **Open library** to move your data between browsers or between local and hosted copies.
-
-## Screenshots
-
-### Charts
-
-![AAPL price chart with buy, sell, and option markers in light mode](docs/screenshots/charts.jpg)
-
-### Account summary
-
-![Account balances and trading PnL in USD with a Nasdaq-100 benchmark comparison](docs/screenshots/account-summary.png)
